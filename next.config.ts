@@ -150,6 +150,7 @@ const nextConfig: NextConfig = {
     "http://localhost:3000",
     "http://127.0.0.1:3000",
     "local.e5vos.hu",
+    "100.86.162.1",
   ],
 };
 

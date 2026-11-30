@@ -178,6 +178,10 @@ function MobileCarousel({ data }: Readonly<{ data: EventType[] }>) {
             onScroll={onScroll}
             className="flex snap-x overflow-x-auto scroll-smooth scrollbar-hide"
           >
+            <div className="mr-2 flex shrink-0 content-around gap-2 rounded-3xl bg-selfprimary-20 px-2">
+              <IceBlock width="70px" hint="" />
+            </div>
+
             {data?.map((item, index: number) => (
               <CarouselItem
                 key={index.toString()}
@@ -201,10 +205,6 @@ function MobileCarousel({ data }: Readonly<{ data: EventType[] }>) {
                 className="mx-auto"
               />
             ))}
-
-            <div className="mr-2 flex shrink-0 content-around gap-2 rounded-3xl bg-selfprimary-20 px-2">
-              <IceBlock width="70px" hint="" />
-            </div>
 
             <Link
               title="add item"

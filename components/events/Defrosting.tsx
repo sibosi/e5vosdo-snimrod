@@ -10,7 +10,7 @@ const ALMOST_BROKEN_TAPS = 5;
 const BREAK_TAPS = 6;
 const LIGHT_FADE_MS = 1800;
 const VIDEO_URL =
-  "https://www.youtube.com/embed/aAkMkVFwAoo?si=73JRHBiCyefRyvCo";
+  "https://www.youtube.com/embed/aAkMkVFwAoo?si=73JRHBiCyefRyvCo&autoplay=1&mute=0";
 
 interface IceBlockProps {
   image?: string;

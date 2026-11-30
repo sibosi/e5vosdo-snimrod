@@ -1,4 +1,362 @@
 {
+  "2026.12.01": {
+    "A": [
+      "Vöröslencse krémleves pir.hagyma",
+      "Mézes-mustáros csirkeragu",
+      "Bulgur",
+      "Gyümölcs"
+    ],
+    "B": [
+      "Vöröslencse krémleves pir.hagyma",
+      "Grillezett sertésborda",
+      "Jázmin rizs",
+      "Káposzta saláta",
+      "Gyümölcs"
+    ],
+    "nap": "Tuesday"
+  },
+  "2026.12.02": {
+    "A": ["Erdei gyümölcsleves", "Rakott burgonya gazdagon", "Csemege uborka"],
+    "B": [
+      "Erdei gyümölcsleves",
+      "Marhapörkölt",
+      "Főtt burgonya",
+      "Csemege uborka"
+    ],
+    "nap": "Wednesday"
+  },
+  "2026.12.03": {
+    "A": [
+      "Zöldséges karfiolleves",
+      "Tejszínes halas penne",
+      "Reszelt sajt",
+      "Gyümölcs"
+    ],
+    "B": [
+      "Zöldséges karfiolleves",
+      "Tavaszi rizseshús",
+      "Vitamin saláta",
+      "Gyümölcs"
+    ],
+    "nap": "Thursday"
+  },
+  "2026.12.04": {
+    "A": [
+      "100%-os ivólé",
+      "Rántott sajt 2db/fő",
+      "Jázmin rizs",
+      "Tartár mártás",
+      "Csoki mikulás"
+    ],
+    "B": [
+      "100%-os ivólé",
+      "Francia rakott burgonya",
+      "Csalamádé",
+      "Csoki mikulás"
+    ],
+    "nap": "Friday"
+  },
+  "2026.12.07": {
+    "A": [
+      "Tavaszi zöldborsóleves",
+      "Burgonyafőzelék",
+      "Sertéspörkölt",
+      "Tk.kenyér",
+      "Gyümölcs"
+    ],
+    "B": [
+      "Tavaszi zöldborsóleves",
+      "Hortobágyi húsos palacsinta (2db/fő)",
+      "Gyümölcs"
+    ],
+    "nap": "Monday"
+  },
+  "2026.12.08": {
+    "A": ["Sütőtökkrémleves pir.tökmag", "Óvári csirkemellfilé", "Rizi-bizi"],
+    "B": [
+      "Sütőtökkrémleves pir.tökmag",
+      "Mustáros lazac",
+      "Rizi-bizi",
+      "Tartár mártás"
+    ],
+    "nap": "Tuesday"
+  },
+  "2026.12.09": {
+    "A": ["Karalábéleves", "Marokkói pulykaragu", "Bulgur"],
+    "B": [
+      "Karalábéleves",
+      "Roston csirkemellfilé",
+      "Burgonyapüré",
+      "Őszibarack befőtt"
+    ],
+    "nap": "Wednesday"
+  },
+  "2026.12.10": {
+    "A": ["Daragaluskaleves", "Erdélyi rakott káposzta", "Tk.kenyér"],
+    "B": ["Daragaluskaleves", "Pusztapörkölt (marha)", "Csemege uborka"],
+    "nap": "Thursday"
+  },
+  "2026.12.11": {
+    "A": ["Kapros zöldbableves", "Spenótos ricottás raviolli", "Sajtmártás"],
+    "B": ["Kapros zöldbableves", "Panírozott zöldséggolyó", "Jázmin rizs"],
+    "nap": "Friday"
+  },
+  "2026.12.12": {
+    "A": ["Kolbászos lencseleves", "Tejbenrizs", "Kakaó szórás", "Tk.kenyér"],
+    "B": ["Kolbászos lencseleves", "Darásmetélt", "Baracklekvár", "Tk.kenyér"],
+    "nap": "Saturday"
+  },
+  "2026.12.14": {
+    "A": [
+      "Reszelttészta leves",
+      "Zöldborsófőzelék",
+      "Sült virsli",
+      "Gyümölcs",
+      "Tk.kenyér"
+    ],
+    "B": [
+      "Reszelttészta leves",
+      "Csirkemell Cordon bleu",
+      "Burgonyapüré",
+      "Gyümölcs"
+    ],
+    "nap": "Monday"
+  },
+  "2026.12.15": {
+    "A": [
+      "Csontleves eperlevéllel",
+      "Paradicsomos húsgombóc",
+      "Főtt burgonya 1/2adag"
+    ],
+    "B": ["Csontleves eperlevéllel", "Sertéspaprikás", "Galuska"],
+    "nap": "Tuesday"
+  },
+  "2026.12.16": {
+    "A": [
+      "Tejfölös gombaleves",
+      "Borsos sertéstokány",
+      "Párolt rizs",
+      "Csemege uborka"
+    ],
+    "B": [
+      "Tejfölös gombaleves",
+      "Sült csirkecomb",
+      "Párolt rizs",
+      "Csemege uborka"
+    ],
+    "nap": "Wednesday"
+  },
+  "2026.12.17": {
+    "A": [
+      "100%-os ivólé",
+      "Rántott csirkemellfilé",
+      "Petrezselymes burgonya",
+      "Csalmádé",
+      "Szaloncukor"
+    ],
+    "B": [
+      "100%-os ivólé",
+      "Gyros csirkecomb csíkok",
+      "Amerikai káposzta saláta",
+      "Pita",
+      "Szaloncukor"
+    ],
+    "nap": "Thursday"
+  },
+  "2026.12.18": {
+    "A": ["Tárkonyos zöldségleves", "Mac and cheese", "Gyümölcs"],
+    "B": [
+      "Tárkonyos zöldségleves",
+      "Rántott sajtgolyók",
+      "Jázmin rizs",
+      "Tartár mártás",
+      "Gyümölcs"
+    ],
+    "nap": "Friday"
+  },
+  "2027.01.04": {
+    "A": ["Kolbászos lencseleves", "Darásmetélt", "Baracklekvár", "Gyümölcs"],
+    "B": ["Kolbászos lencseleves", "Piskóta kocka", "Csoki öntet", "Gyümölcs"],
+    "nap": "Monday"
+  },
+  "2027.01.05": {
+    "A": ["Fahéjas szilvaleves", "Mexikói csirkeragu", "Bulgur"],
+    "B": [
+      "Fahéjas szilvaleves",
+      "Tonhalszelet rántva",
+      "Jázmin rizs",
+      "Tartár mártás"
+    ],
+    "nap": "Tuesday"
+  },
+  "2027.01.06": {
+    "A": [
+      "Paradicsomleves",
+      "Vasi sertésborda",
+      "Petrezselymes burgonya 1/2adag",
+      "Párolt káposzta 1/2adag"
+    ],
+    "B": ["Paradicsomleves", "Serpenyős burgonya virslivel", "Csemege uborka"],
+    "nap": "Wednesday"
+  },
+  "2027.01.07": {
+    "A": ["Reszelt tésztaleves", "Tökfőzelék", "Pulykapörkölt", "Tk.kenyér"],
+    "B": [
+      "Reszelt tésztaleves",
+      "Sajttal-sonkával töltött csirkemell",
+      "Jázmin rizs 1/2adag",
+      "Párolt zöldség 1/2adag"
+    ],
+    "nap": "Thursday"
+  },
+  "2027.01.08": {
+    "A": [
+      "100%-os gyümölcslé",
+      "Rántott sajt",
+      "Jázmin rizs",
+      "Zöldfűszeres tartár mártás",
+      "Gyümölcs"
+    ],
+    "B": [
+      "100%-os gyümölcslé",
+      "Paradicsomos olaszos gnocci",
+      "Reszelt sajt",
+      "Gyümölcs"
+    ],
+    "nap": "Friday"
+  },
+  "2027.01.11": {
+    "A": [
+      "Palócleves",
+      "Császármorzsa",
+      "Barack lekvár",
+      "Gyümölcs",
+      "Tk.kenyér"
+    ],
+    "B": ["Palócleves", "Túrós táska 2db", "Gyümölcs", "Tk.kenyér"],
+    "nap": "Monday"
+  },
+  "2027.01.12": {
+    "A": [
+      "Sütőtökkrémleves pir.tökmag",
+      "Grillezett csirkemellfilé",
+      "Vajas törtburgonya",
+      "Vitamin saláta"
+    ],
+    "B": ["Sütőtökkrémleves pir.tökmag", "Bácskai rizseshús", "Vitamin saláta"],
+    "nap": "Tuesday"
+  },
+  "2027.01.13": {
+    "A": ["Zöldséges gombaleves", "Harcsapaprikás", "Szarvacska tészta"],
+    "B": [
+      "Zöldséges gombaleves",
+      "Zöldborsófőzelék",
+      "Virsli 2db",
+      "Tk.kenyér"
+    ],
+    "nap": "Wednesday"
+  },
+  "2027.01.14": {
+    "A": ["Csontleves cérnametélttel", "Rakott brokkoli kölessel", "Túró Rudi"],
+    "B": [
+      "Csontleves cérnametélttel",
+      "Burgundi marhatokány",
+      "Főtt burgonya",
+      "Túró Rudi"
+    ],
+    "nap": "Thursday"
+  },
+  "2027.01.15": {
+    "A": [
+      "Csurgatott tojásleves",
+      "Sárgaborsófőzelék",
+      "Vega zöldséggolyó",
+      "Gyümölcs",
+      "Tk.kenyér"
+    ],
+    "B": [
+      "Fejtett bableves",
+      "Kókuszos aranygaluska",
+      "Vanilia sodó",
+      "Gyümölcs",
+      "Tk.kenyér"
+    ],
+    "nap": "Friday"
+  },
+  "2027.01.18": {
+    "A": [
+      "Zöldséges burgonyaleves",
+      "Paradicsomos káposzta",
+      "Sült virsli",
+      "Tk.kenyér"
+    ],
+    "B": ["Zöldséges burgonyaleves", "Paprikás csirkemell", "Galuska"],
+    "nap": "Monday"
+  },
+  "2027.01.25": {
+    "A": ["Jókai bableves", "Tejbendara", "Kakaó szórás", "Tk.kenyér"],
+    "B": ["Jókai bableves", "Szilvatöltelékes nudli", "Tk.kenyér"],
+    "nap": "Monday"
+  },
+  "2027.01.26": {
+    "A": [
+      "Zellerkrémleves levesgyöngy",
+      "Csirkemell csíkok Jóasszony módra",
+      "Bulgur"
+    ],
+    "B": [
+      "Zellerkrémleves levesgyöngy",
+      "Marhapörkölt",
+      "Galuska",
+      "Csemege uborka"
+    ],
+    "nap": "Tuesday"
+  },
+  "2027.01.27": {
+    "A": [
+      "Narancsos körteleves",
+      "Ínyenc csirkecomb",
+      "Kukoricás rizs",
+      "Csalamádé"
+    ],
+    "B": [
+      "Narancsos körteleves",
+      "Rántott csirkemellfilé",
+      "Kukoricás rizs",
+      "Csalamádé"
+    ],
+    "nap": "Wednesday"
+  },
+  "2027.01.28": {
+    "A": [
+      "Csontleves eperlevéllel",
+      "Tejszínes halas penne",
+      "Reszelt sajt",
+      "Gyümölcs"
+    ],
+    "B": [
+      "Csontleves eperlevéllel",
+      "Kacsamájas aprópecsenye",
+      "Főtt burgonya",
+      "Csemege uborka",
+      "Gyümölcs"
+    ],
+    "nap": "Thursday"
+  },
+  "2027.01.29": {
+    "A": [
+      "Magyaros karfiolleves",
+      "Sóska mártás",
+      "Főtt tojás 2db",
+      "Főtt burgonya 1/2adag"
+    ],
+    "B": [
+      "Magyaros karfiolleves",
+      "Brokkolis-sajtos vegaburger",
+      "Burgonyapüré"
+    ],
+    "nap": "Friday"
+  },
   "2026.11.02": {
     "A": ["respect", "Palócleves", "Mákos tészta", "Gyümölcs"],
     "B": ["respect", "Palócleves", "Piskóta kocka", "Csoki öntet", "Gyümölcs"],

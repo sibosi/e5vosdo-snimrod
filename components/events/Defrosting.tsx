@@ -412,6 +412,9 @@ export default function IceBlock({
         {renderCube()}
       </div>
 
+      {phase === "expanded" && (
+        <p className="ice-hint">Nyomj sokszor a jégre, hogy széttörd!</p>
+      )}
       {phase === "revealed" && (
         <iframe
           className="ice-video"

@@ -183,10 +183,7 @@ function MobileCarousel({
           >
             {isTester && (
               <div className="mr-2 flex shrink-0 content-around gap-2 rounded-3xl bg-selfprimary-20 px-2">
-                <IceBlock
-                  width="70px"
-                  hint="Nyomj sokszor a jégre, hogy széttörd!"
-                />
+                <IceBlock width="70px" hint="" />
               </div>
             )}
 

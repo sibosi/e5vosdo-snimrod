@@ -293,6 +293,52 @@
     "B": ["Zöldséges burgonyaleves", "Paprikás csirkemell", "Galuska"],
     "nap": "Monday"
   },
+  "2027.01.19": {
+    "A": ["Májgaluskaleves", "Temesvári pulykatokány", "Bulgur", "Gyümölcs"],
+    "B": [
+      "Májgaluskaleves",
+      "Mustáros lazac",
+      "Jázmin rizs",
+      "Tartár mártás",
+      "Gyümölcs"
+    ],
+    "nap": "Tuesday"
+  },
+  "2027.01.20": {
+    "A": [
+      "100%-os gyümölcslé",
+      "Sokmagvas rántott csirkemellfilé",
+      "Karottás rizs",
+      "Csemege uborka"
+    ],
+    "B": ["100%-os gyümölcslé", "Tarhonyáshús", "Csemege uborka"],
+    "nap": "Wednesday"
+  },
+  "2027.01.21": {
+    "A": [
+      "Zöldborsóleves",
+      "Sertésvagdalt",
+      "Sütőtökös burgonyapüré",
+      "Vitamin saláta"
+    ],
+    "B": [
+      "Zöldborsóleves",
+      "Gyros csirkecomb csíkok",
+      "Amerikai káposzta saláta",
+      "Pita"
+    ],
+    "nap": "Thursday"
+  },
+  "2027.01.22": {
+    "A": ["Magyaros karalábéleves", "Sajtos- tejfölös makaróni", "Gyümölcs"],
+    "B": [
+      "Magyaros karalábéleves",
+      "Francia rakott burgonya",
+      "Vitamin saláta",
+      "Gyümölcs"
+    ],
+    "nap": "Friday"
+  },
   "2027.01.25": {
     "A": ["Jókai bableves", "Tejbendara", "Kakaó szórás", "Tk.kenyér"],
     "B": ["Jókai bableves", "Szilvatöltelékes nudli", "Tk.kenyér"],

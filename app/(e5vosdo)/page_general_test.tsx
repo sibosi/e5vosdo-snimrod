@@ -48,7 +48,10 @@ const PageHeadContent = ({
 
   const ConditionalCarousel =
     selfUser?.permissions.includes("user") || allowForEveryone ? (
-      <Carousel data={carouselEvents} />
+      <Carousel
+        data={carouselEvents}
+        isTester={selfUser?.permissions.includes("tester")}
+      />
     ) : (
       <></>
     );

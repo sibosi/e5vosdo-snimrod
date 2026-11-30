@@ -49,7 +49,10 @@ const PageHeadContent = ({
 
   const ConditionalCarousel =
     selfUser?.permissions.includes("user") || allowForEveryone ? (
-      <Carousel data={carouselEvents} />
+      <Carousel
+        data={carouselEvents}
+        isTester={selfUser?.permissions.includes("tester")}
+      />
     ) : (
       <></>
     );
@@ -116,8 +119,10 @@ function MainContent({
         <CardHeader className="pb-0 font-bold">
           Török Zsófi nyertes designja
         </CardHeader>
-        <CardBody className="pt-1">         
-A termékek rendelésére várhatóan jövő héten lesz lehetőség. Kérünk mindenkit, hogy előre gondolja át, hogy milyen termékeket kíván majd vásárolni.
+        <CardBody className="pt-1">
+          A termékek rendelésére várhatóan jövő héten lesz lehetőség. Kérünk
+          mindenkit, hogy előre gondolja át, hogy milyen termékeket kíván majd
+          vásárolni.
           <div className="mt-2 flex flex-wrap gap-2">
             <Button
               as={Link}

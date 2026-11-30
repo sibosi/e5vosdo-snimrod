@@ -181,11 +181,9 @@ function MobileCarousel({
             onScroll={onScroll}
             className="flex snap-x overflow-x-auto scroll-smooth scrollbar-hide"
           >
-            {isTester && (
-              <div className="mr-2 flex shrink-0 content-around gap-2 rounded-3xl bg-selfprimary-20 px-2">
-                <IceBlock width="70px" hint="" />
-              </div>
-            )}
+            <div className="mr-2 flex shrink-0 content-around gap-2 rounded-3xl bg-selfprimary-20 px-2">
+              <IceBlock width="70px" hint="" />
+            </div>
 
             {data?.map((item, index: number) => (
               <CarouselItem

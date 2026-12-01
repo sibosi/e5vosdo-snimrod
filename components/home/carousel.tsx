@@ -161,7 +161,10 @@ const CarouselItem = ({
   );
 };
 
-function MobileCarousel({ data }: Readonly<{ data: EventType[] }>) {
+function MobileCarousel({
+  data,
+  isTester,
+}: Readonly<{ data: EventType[]; isTester?: boolean }>) {
   const [scrollX, setScrollX] = useState(0);
   const [clicked, setClicked] = useState<number>(0);
   const { isOpen, onOpen, onClose } = useDisclosure();
@@ -178,6 +181,10 @@ function MobileCarousel({ data }: Readonly<{ data: EventType[] }>) {
             onScroll={onScroll}
             className="flex snap-x overflow-x-auto scroll-smooth scrollbar-hide"
           >
+            <div className="mr-2 flex shrink-0 content-around gap-2 rounded-3xl bg-selfprimary-20 px-2">
+              <IceBlock width="70px" hint="" />
+            </div>
+
             {data?.map((item, index: number) => (
               <CarouselItem
                 key={index.toString()}
@@ -201,10 +208,6 @@ function MobileCarousel({ data }: Readonly<{ data: EventType[] }>) {
                 className="mx-auto"
               />
             ))}
-
-            <div className="mr-2 flex shrink-0 content-around gap-2 rounded-3xl bg-selfprimary-20 px-2">
-              <IceBlock width="70px" hint="" />
-            </div>
 
             <Link
               title="add item"
@@ -531,7 +534,10 @@ function filterCarouselData(data: EventType[]) {
   );
 }
 
-export default function Carousel({ data }: Readonly<{ data?: EventType[] }>) {
+export default function Carousel({
+  data,
+  isTester,
+}: Readonly<{ data?: EventType[]; isTester?: boolean }>) {
   const [carouselData, setCarouselData] = useState<EventType[]>(data || []);
   const [windowInnerWidth, setWindowInnerWidth] = useState<number>(1024);
 
@@ -565,7 +571,12 @@ export default function Carousel({ data }: Readonly<{ data?: EventType[] }>) {
   };
 
   if (windowInnerWidth < 768)
-    return <MobileCarousel data={filterCarouselData(carouselData)} />;
+    return (
+      <MobileCarousel
+        isTester={isTester}
+        data={filterCarouselData(carouselData)}
+      />
+    );
   return (
     <DesktopCarousel
       data={[...filterCarouselData(carouselData), uploadContentEvent]}

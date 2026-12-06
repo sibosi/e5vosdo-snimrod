@@ -24,6 +24,7 @@ import {
   verifySzalagavatoToken,
 } from "@/lib/szalagavatoAuth";
 import { BIMUN_COOKIE_NAME, verifyBimunToken } from "@/lib/bimunAuth";
+import { ENMUN_COOKIE_NAME, verifyEnmunToken } from "@/lib/enmunAuth";
 import sharp from "sharp";
 import { Readable } from "stream";
 
@@ -208,10 +209,14 @@ export async function GET(
     const cookieStore = await cookies();
     const szalagavatoCookie = cookieStore.get(SZALAGAVATO_COOKIE_NAME);
     const bimunCookie = cookieStore.get(BIMUN_COOKIE_NAME);
+    const enmunCookie = cookieStore.get(ENMUN_COOKIE_NAME);
     if (verifySzalagavatoToken(szalagavatoCookie?.value || "")) {
       isAuthenticated = true;
     }
     if (verifyBimunToken(bimunCookie?.value || "")) {
+      isAuthenticated = true;
+    }
+    if (verifyEnmunToken(enmunCookie?.value || "")) {
       isAuthenticated = true;
     }
   }

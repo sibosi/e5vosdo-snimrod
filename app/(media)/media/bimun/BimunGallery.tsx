@@ -14,16 +14,24 @@ const PhotoGrid = dynamic(() => import("../PhotoGrid"), {
   ),
 });
 
-const BIMUN_TAG = "BIMUN";
-
-interface BimunGalleryProps {
+interface MediaGalleryProps {
   initialAuthenticated?: boolean;
   skipAuth?: boolean;
+  eventTag?: string;
+  authEndpoint?: string;
+  relevantTagsMethod?: string;
+  title?: string;
+  description?: string;
 }
 
-const BimunGallery: React.FC<BimunGalleryProps> = ({
+export const MediaGallery: React.FC<MediaGalleryProps> = ({
   initialAuthenticated = false,
   skipAuth = false,
+  eventTag = "BIMUN",
+  authEndpoint = "/api/auth/bimun",
+  relevantTagsMethod = "getAllBimunRelevantTags",
+  title = "BIMUN 2026",
+  description = "Enter the password to view the gallery",
 }) => {
   const [availableTags, setAvailableTags] = useState<MediaTagType[]>([]);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -32,7 +40,7 @@ const BimunGallery: React.FC<BimunGalleryProps> = ({
   const [filteredTags, setFilteredTags] = useState<MediaTagType[]>([]);
 
   const fetchRelevantTags = () => {
-    fetch("/api/getAllBimunRelevantTags", {
+    fetch(`/api/${relevantTagsMethod}`, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
@@ -75,7 +83,7 @@ const BimunGallery: React.FC<BimunGalleryProps> = ({
     setFilteredTags(
       availableTags.filter(
         (tag) =>
-          (!searchQuery) ||
+          !searchQuery ||
           (searchQuery &&
             tag.tag_name.toLowerCase().includes(searchQuery.toLowerCase())),
       ),
@@ -97,15 +105,15 @@ const BimunGallery: React.FC<BimunGalleryProps> = ({
 
   return (
     <PasswordGate
-      authEndpoint="/api/auth/bimun"
+      authEndpoint={authEndpoint}
       initialAuthenticated={initialAuthenticated}
       skipAuthCheck={skipAuth}
-      title="BIMUN 2026"
-      description="Enter the password to view the gallery"
+      title={title}
+      description={description}
     >
       <div className="py-8">
         <div className="mb-6 text-center">
-          <h1 className="text-3xl font-bold text-foreground">BIMUN 2026</h1>
+          <h1 className="text-3xl font-bold text-foreground">{title}</h1>
         </div>
 
         {/* Tag Filter UI */}
@@ -213,13 +221,14 @@ const BimunGallery: React.FC<BimunGalleryProps> = ({
           )}
         </div>
 
-        <PhotoGrid
-          requiredTag={BIMUN_TAG}
-          filterTags={selectedTags}
-        />
+        <PhotoGrid requiredTag={eventTag} filterTags={selectedTags} />
       </div>
     </PasswordGate>
   );
 };
+
+const BimunGallery: React.FC<
+  Pick<MediaGalleryProps, "initialAuthenticated" | "skipAuth">
+> = (props) => <MediaGallery {...props} />;
 
 export default BimunGallery;

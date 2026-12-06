@@ -13,6 +13,7 @@ import {
   verifySzalagavatoToken,
 } from "@/lib/szalagavatoAuth";
 import { BIMUN_COOKIE_NAME, verifyBimunToken } from "@/lib/bimunAuth";
+import { ENMUN_COOKIE_NAME, verifyEnmunToken } from "@/lib/enmunAuth";
 
 const BIMUN_SKIP_AUTH = process.env.BIMUN_SKIP_AUTH === "true";
 
@@ -71,6 +72,31 @@ const BIMUN_GUEST_USER: UserType = {
   analytics_id: null,
 };
 
+const ENMUN_GUEST_USER: UserType = {
+  name: "ENMUN Vendég",
+  full_name: "ENMUN Vendég",
+  username: "enmun_guest",
+  nickname: "ENMUN Vendég",
+  email: "enmun@guest",
+  image: "",
+  last_login: "",
+  permissions: ["media_view"],
+  EJG_code: null,
+  OM: null,
+  OM5: null,
+  food_menu: "",
+  coming_year: 0,
+  class_character: "",
+  order_number: 0,
+  tickets: [],
+  push_permission: false,
+  push_about_games: false,
+  push_about_timetable: false,
+  push_about_chatwall: false,
+  is_verified: false,
+  analytics_id: null,
+};
+
 const modules = {
   autobackup: import("@/db/autobackup"),
   event: import("@/db/event"),
@@ -97,11 +123,15 @@ export const GET = async (
     const cookieStore = await cookies();
     const szalagavatoCookie = cookieStore.get(SZALAGAVATO_COOKIE_NAME);
     const bimunCookie = cookieStore.get(BIMUN_COOKIE_NAME);
+    const enmunCookie = cookieStore.get(ENMUN_COOKIE_NAME);
     if (verifySzalagavatoToken(szalagavatoCookie?.value || "")) {
       selfUser = SZALAGAVATO_GUEST_USER as any;
     }
     if (verifyBimunToken(bimunCookie?.value || "")) {
       selfUser = BIMUN_GUEST_USER as any;
+    }
+    if (verifyEnmunToken(enmunCookie?.value || "")) {
+      selfUser = ENMUN_GUEST_USER as any;
     }
   }
 

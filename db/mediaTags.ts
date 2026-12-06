@@ -150,16 +150,11 @@ export async function getMediaNavigationTags(
   )) as MediaTagType[];
 }
 
-/**
- * Get tags that are relevant for BIMUN:
- * only tags that appear on at least one image that also has the BIMUN tag.
- */
-export async function getAllBimunRelevantTags(
+async function getAllEventRelevantTags(
   selfUser: UserType,
+  eventTag: string,
 ): Promise<MediaTagType[]> {
   gate(selfUser, ["user", "media_view"]);
-
-  const BIMUN_TAG = "BIMUN";
 
   return (await dbreq(
     `SELECT relevant_tags.id, relevant_tags.tag_name, relevant_tags.tag_type
@@ -181,8 +176,20 @@ export async function getAllBimunRelevantTags(
      ORDER BY
        relevant_tags.tag_type ASC,
        relevant_tags.tag_name ASC`,
-    [BIMUN_TAG, BIMUN_TAG],
+    [eventTag, eventTag],
   )) as MediaTagType[];
+}
+
+export async function getAllBimunRelevantTags(
+  selfUser: UserType,
+): Promise<MediaTagType[]> {
+  return getAllEventRelevantTags(selfUser, "BIMUN");
+}
+
+export async function getAllEnmunRelevantTags(
+  selfUser: UserType,
+): Promise<MediaTagType[]> {
+  return getAllEventRelevantTags(selfUser, "ENMUN");
 }
 
 /**

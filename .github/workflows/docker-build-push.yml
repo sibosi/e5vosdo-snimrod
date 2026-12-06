@@ -84,6 +84,8 @@ jobs:
             SZALAGAVATO_SECRET=${{ secrets.SZALAGAVATO_SECRET }}
             BIMUN_SECRET=${{ secrets.BIMUN_SECRET }}
             BIMUN_TRUSTED_URL_TOKEN=${{ secrets.BIMUN_TRUSTED_URL_TOKEN }}
+            ENMUN_SECRET=${{ secrets.ENMUN_SECRET }}
+            ENMUN_TRUSTED_URL_TOKEN=${{ secrets.ENMUN_TRUSTED_URL_TOKEN }}
 
       - name: Log out from GHCR
         run: docker logout ghcr.io

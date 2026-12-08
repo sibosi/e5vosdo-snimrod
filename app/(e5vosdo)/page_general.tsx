@@ -115,30 +115,6 @@ function MainContent({
 }: Readonly<{ selfUser: UserType | null | undefined }>) {
   return (
     <>
-      <Card className="mb-0.5 mt-2.5 bg-selfsecondary-100">
-        <CardHeader className="pb-0 font-bold">
-          Török Zsófi nyertes designja
-        </CardHeader>
-        <CardBody className="pt-1">
-          A termékek rendelésére várhatóan jövő héten lesz lehetőség. Kérünk
-          mindenkit, hogy előre gondolja át, hogy milyen termékeket kíván majd
-          vásárolni.
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Button
-              as={Link}
-              href="https://drive.google.com/drive/folders/1PZBbrcHVVz3PcqPlXbdahyW8MxYsOyk5"
-              color="secondary"
-              variant="flat"
-              size="sm"
-              radius="full"
-              className="text-sm text-selfsecondary-900"
-            >
-              A nyertes design
-            </Button>
-          </div>
-        </CardBody>
-      </Card>
-
       {hasPermission(selfUser, "user") && (
         <Section
           title="Órarend"

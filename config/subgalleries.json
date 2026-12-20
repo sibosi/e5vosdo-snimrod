@@ -1,0 +1,42 @@
+[
+  {
+    "slug": "enmun",
+    "title": "ENMUN",
+    "description": "ENMUN photo gallery",
+    "requiredTags": ["ENMUN"],
+    "language": "en",
+    "cookieName": "enmun_auth",
+    "tokenScope": "enmun",
+    "passwordEnv": "ENMUN_SECRET",
+    "signingSecretEnv": "ENMUN_SECRET",
+    "trustedTokenEnv": "ENMUN_TRUSTED_URL_TOKEN",
+    "enabled": true
+  },
+  {
+    "slug": "bimun",
+    "title": "BIMUN 2026",
+    "description": "BIMUN 2026 photo gallery",
+    "requiredTags": ["BIMUN"],
+    "language": "en",
+    "cookieName": "bimun_auth",
+    "tokenScope": "bimun",
+    "passwordEnv": "BIMUN_SECRET",
+    "signingSecretEnv": "BIMUN_SECRET",
+    "trustedTokenEnv": "BIMUN_TRUSTED_URL_TOKEN",
+    "skipAuthEnv": "BIMUN_SKIP_AUTH",
+    "enabled": true
+  },
+  {
+    "slug": "szalagavato",
+    "title": "Szalagavató 2025",
+    "description": "Add meg a jelszót a galéria megtekintéséhez",
+    "requiredTags": ["Szalagavató"],
+    "language": "hu",
+    "cookieName": "szalagavato_auth",
+    "tokenScope": "szalagavato",
+    "passwordEnv": "SZALAGAVATO_SECRET",
+    "signingSecretEnv": "SZALAGAVATO_SECRET",
+    "trustedTokenEnv": "SZALAGAVATO_TRUSTED_URL_TOKEN",
+    "enabled": true
+  }
+]

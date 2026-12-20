@@ -16,6 +16,7 @@ interface PasswordGateProps {
    * Fully bypasses auth checks and avoids any auth endpoint call.
    */
   skipAuthCheck?: boolean;
+  language?: "en" | "hu";
 }
 
 const PasswordGate: React.FC<PasswordGateProps> = ({
@@ -25,6 +26,7 @@ const PasswordGate: React.FC<PasswordGateProps> = ({
   description = "Kérjük, add meg a jelszót a hozzáféréshez.",
   initialAuthenticated = false,
   skipAuthCheck = false,
+  language = "hu",
 }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(
     initialAuthenticated || skipAuthCheck,
@@ -88,7 +90,7 @@ const PasswordGate: React.FC<PasswordGateProps> = ({
       .finally(() => setIsLoading(false));
   }, [authEndpoint, initialAuthenticated, skipAuthCheck]);
 
-  const handleSubmit = (e: any) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
 
@@ -163,7 +165,7 @@ const PasswordGate: React.FC<PasswordGateProps> = ({
                 setInputPassword(e.target.value);
                 setError(false);
               }}
-              placeholder="Jelszó"
+              placeholder={language === "hu" ? "Jelszó" : "Password"}
               className={`focus:outline-hidden w-full rounded-lg border-2 bg-foreground-50 px-4 py-3 text-center text-lg transition focus:ring-2 ${
                 error
                   ? "border-danger-500 focus:ring-danger-200"
@@ -173,7 +175,9 @@ const PasswordGate: React.FC<PasswordGateProps> = ({
             />
             {error && (
               <p className="mt-2 text-center text-sm text-danger-600">
-                Hibás jelszó. Próbáld újra!
+                {language === "hu"
+                  ? "Hibás jelszó. Próbáld újra!"
+                  : "Incorrect password. Please try again."}
               </p>
             )}
           </div>
@@ -182,7 +186,7 @@ const PasswordGate: React.FC<PasswordGateProps> = ({
             type="submit"
             className="focus:outline-hidden w-full rounded-lg bg-selfprimary-600 py-3 font-semibold text-white transition hover:bg-selfprimary-700 focus:ring-2 focus:ring-selfprimary-500 focus:ring-offset-2"
           >
-            Belépés
+            {language === "hu" ? "Belépés" : "Sign in"}
           </button>
         </form>
       </div>

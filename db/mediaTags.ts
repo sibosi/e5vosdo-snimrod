@@ -150,11 +150,27 @@ export async function getMediaNavigationTags(
   )) as MediaTagType[];
 }
 
-async function getAllEventRelevantTags(
+export async function getAllEventRelevantTags(
   selfUser: UserType,
   eventTag: string,
 ): Promise<MediaTagType[]> {
+  return getAllRelevantTagsForRequiredTags(selfUser, [eventTag]);
+}
+
+export async function getAllRelevantTagsForRequiredTags(
+  selfUser: UserType,
+  requiredTags: string[],
+): Promise<MediaTagType[]> {
   gate(selfUser, ["user", "media_view"]);
+
+  const normalizedTags = Array.from(
+    new Set(
+      requiredTags.map((tag) => tag.trim().toUpperCase()).filter(Boolean),
+    ),
+  );
+  if (normalizedTags.length === 0) return [];
+
+  const placeholders = normalizedTags.map(() => "?").join(",");
 
   return (await dbreq(
     `SELECT relevant_tags.id, relevant_tags.tag_name, relevant_tags.tag_type
@@ -165,18 +181,20 @@ async function getAllEventRelevantTags(
          ON relations.media_image_tag_id = tags.id
        WHERE EXISTS (
          SELECT 1
-         FROM media_images_to_tags bimun_rel
-         JOIN media_images_tags bimun_tag
-           ON bimun_tag.id = bimun_rel.media_image_tag_id
-         WHERE bimun_rel.media_image_id = relations.media_image_id
-           AND UPPER(TRIM(bimun_tag.tag_name)) = UPPER(TRIM(?))
+         FROM media_images_to_tags required_rel
+         JOIN media_images_tags required_tag
+           ON required_tag.id = required_rel.media_image_tag_id
+         WHERE required_rel.media_image_id = relations.media_image_id
+           AND UPPER(TRIM(required_tag.tag_name)) IN (${placeholders})
+         GROUP BY required_rel.media_image_id
+         HAVING COUNT(DISTINCT UPPER(TRIM(required_tag.tag_name))) = ?
        )
-         AND UPPER(TRIM(tags.tag_name)) <> UPPER(TRIM(?))
+         AND UPPER(TRIM(tags.tag_name)) NOT IN (${placeholders})
      ) AS relevant_tags
      ORDER BY
        relevant_tags.tag_type ASC,
        relevant_tags.tag_name ASC`,
-    [eventTag, eventTag],
+    [...normalizedTags, normalizedTags.length, ...normalizedTags],
   )) as MediaTagType[];
 }
 

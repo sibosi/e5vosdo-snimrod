@@ -1,17 +1,57 @@
-import { getAuth } from "@/db/dbreq";
+import { auth } from "@/auth";
+import { cookies } from "next/headers";
+import { getSubgallery } from "@/config/subgalleries";
+import { verifySubgalleryToken } from "@/lib/subgalleryAuth";
 import PleaseLogin from "@/app/(e5vosdo)/me/redirectToLogin";
 import PhotoGridWrapper from "../PhotoGridWrapper";
-import { Link } from "@heroui/react";
+import SubgalleryGallery from "../SubgalleryGallery";
 
 type PageProps = {
   params: Promise<{ requiredTag: string }>;
 };
 
+export async function generateMetadata({ params }: PageProps) {
+  const { requiredTag } = await params;
+  const gallery = getSubgallery(requiredTag);
+  return gallery
+    ? { title: gallery.title, description: gallery.description }
+    : { title: "Media gallery" };
+}
+
 const MediaPage = async ({ params }: PageProps) => {
+  const { requiredTag } = await params;
+  const gallery = getSubgallery(requiredTag);
+
+  if (gallery) {
+    const cookieStore = await cookies();
+    const initialAuthenticated = verifySubgalleryToken(
+      gallery,
+      cookieStore.get(gallery.cookieName)?.value,
+    );
+    const session = await auth();
+    const skipAuth = Boolean(
+      gallery.skipAuthEnv && process.env[gallery.skipAuthEnv] === "true",
+    );
+
+    return (
+      <SubgalleryGallery
+        initialAuthenticated={
+          initialAuthenticated || Boolean(session?.user?.email)
+        }
+        skipAuth={skipAuth}
+        requiredTags={gallery.requiredTags}
+        authEndpoint={`/api/auth/subgallery/${gallery.slug}`}
+        title={gallery.title}
+        description={gallery.description}
+        language={gallery.language}
+      />
+    );
+  }
+
+  const { getAuth } = await import("@/db/dbreq");
   const selfUser = await getAuth();
   if (!selfUser) return <PleaseLogin />;
 
-  const { requiredTag } = await params;
   const initialTags = decodeURIComponent(requiredTag)
     .split(",")
     .map((tag) => tag.trim())

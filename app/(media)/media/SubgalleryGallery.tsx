@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import PasswordGate from "@/components/PasswordGate";
 import { MediaTagType } from "@/db/mediaTags";
 
-const PhotoGrid = dynamic(() => import("../PhotoGrid"), {
+const PhotoGrid = dynamic(() => import("./PhotoGrid"), {
   ssr: false,
   loading: () => (
     <div className="flex items-center justify-center p-8">
@@ -17,21 +17,21 @@ const PhotoGrid = dynamic(() => import("../PhotoGrid"), {
 interface MediaGalleryProps {
   initialAuthenticated?: boolean;
   skipAuth?: boolean;
-  eventTag?: string;
-  authEndpoint?: string;
-  relevantTagsMethod?: string;
-  title?: string;
-  description?: string;
+  requiredTags: string[];
+  authEndpoint: string;
+  title: string;
+  description: string;
+  language: "en" | "hu";
 }
 
 export const MediaGallery: React.FC<MediaGalleryProps> = ({
   initialAuthenticated = false,
   skipAuth = false,
-  eventTag = "BIMUN",
-  authEndpoint = "/api/auth/bimun",
-  relevantTagsMethod = "getAllBimunRelevantTags",
-  title = "BIMUN 2026",
-  description = "Enter the password to view the gallery",
+  requiredTags,
+  authEndpoint,
+  title,
+  description,
+  language,
 }) => {
   const [availableTags, setAvailableTags] = useState<MediaTagType[]>([]);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -40,12 +40,13 @@ export const MediaGallery: React.FC<MediaGalleryProps> = ({
   const [filteredTags, setFilteredTags] = useState<MediaTagType[]>([]);
 
   const fetchRelevantTags = () => {
-    fetch(`/api/${relevantTagsMethod}`, {
-      method: "GET",
+    fetch("/api/getAllRelevantTagsForRequiredTags", {
+      method: "POST",
       headers: {
         "Content-Type": "application/json",
         module: "mediaTags",
       },
+      body: JSON.stringify({ requiredTags }),
     })
       .then((res) => {
         if (!res.ok) {
@@ -110,6 +111,7 @@ export const MediaGallery: React.FC<MediaGalleryProps> = ({
       skipAuthCheck={skipAuth}
       title={title}
       description={description}
+      language={language}
     >
       <div className="py-8">
         <div className="mb-6 text-center">
@@ -136,7 +138,7 @@ export const MediaGallery: React.FC<MediaGalleryProps> = ({
                   d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
                 />
               </svg>
-              Filter by tag
+              {language === "hu" ? "Szűrés tag alapján" : "Filter by tag"}
               {selectedTags.length > 0 && (
                 <span className="ml-1 rounded-full bg-selfprimary-600 px-2 py-0.5 text-xs text-white">
                   {selectedTags.length}
@@ -174,7 +176,7 @@ export const MediaGallery: React.FC<MediaGalleryProps> = ({
                 onClick={clearAllTags}
                 className="text-sm text-danger-600 hover:text-danger-700"
               >
-                Clear all
+                {language === "hu" ? "Összes törlése" : "Clear all"}
               </button>
             )}
           </div>
@@ -183,7 +185,9 @@ export const MediaGallery: React.FC<MediaGalleryProps> = ({
             <div className="mt-2 rounded-lg border bg-selfprimary-bg p-4 shadow-lg">
               <input
                 type="text"
-                placeholder="Search tags..."
+                placeholder={
+                  language === "hu" ? "Tag keresése..." : "Search tags..."
+                }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="focus:outline-hidden mb-3 w-full rounded-lg border border-selfprimary-300 bg-transparent px-3 py-2 focus:border-selfprimary-500"
@@ -192,7 +196,13 @@ export const MediaGallery: React.FC<MediaGalleryProps> = ({
               <div className="flex max-h-60 flex-wrap gap-2 overflow-y-auto">
                 {filteredTags.length === 0 ? (
                   <p className="text-sm text-foreground-500">
-                    {searchQuery ? "No results" : "No more tags"}
+                    {language === "hu"
+                      ? searchQuery
+                        ? "Nincs találat"
+                        : "Nincsenek további tagek"
+                      : searchQuery
+                        ? "No results"
+                        : "No more tags"}
                   </p>
                 ) : (
                   filteredTags.map((tag) => (
@@ -215,20 +225,16 @@ export const MediaGallery: React.FC<MediaGalleryProps> = ({
                 onClick={() => setIsTagMenuOpen(false)}
                 className="mt-3 text-sm text-foreground-500 hover:text-foreground-700"
               >
-                Close
+                {language === "hu" ? "Bezárás" : "Close"}
               </button>
             </div>
           )}
         </div>
 
-        <PhotoGrid requiredTag={eventTag} filterTags={selectedTags} />
+        <PhotoGrid requiredTags={requiredTags} filterTags={selectedTags} />
       </div>
     </PasswordGate>
   );
 };
 
-const BimunGallery: React.FC<
-  Pick<MediaGalleryProps, "initialAuthenticated" | "skipAuth">
-> = (props) => <MediaGallery {...props} />;
-
-export default BimunGallery;
+export default MediaGallery;

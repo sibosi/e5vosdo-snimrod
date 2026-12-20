@@ -179,10 +179,15 @@ const LazyMedia = ({
 
 export interface PhotoGridProps {
   requiredTag?: string;
+  requiredTags?: string[];
   filterTags?: string[];
 }
 
-const PhotoGrid = ({ requiredTag, filterTags = [] }: PhotoGridProps) => {
+const PhotoGrid = ({
+  requiredTag,
+  requiredTags = [],
+  filterTags = [],
+}: PhotoGridProps) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>("");
   const [imageFiles, setImageFiles] = useState<MediaImageType[]>();
@@ -208,7 +213,8 @@ const PhotoGrid = ({ requiredTag, filterTags = [] }: PhotoGridProps) => {
     setLoading(true);
 
     // Ha van requiredTag vagy filterTags
-    const hasFilters = requiredTag || filterTags.length > 0;
+    const hasFilters =
+      requiredTag || requiredTags.length > 0 || filterTags.length > 0;
 
     if (hasFilters) {
       // Készítsük el a kérést a szerver felé
@@ -222,7 +228,7 @@ const PhotoGrid = ({ requiredTag, filterTags = [] }: PhotoGridProps) => {
         },
         body: JSON.stringify({
           options: {
-            tagNames: filterTags,
+            tagNames: [...new Set([...requiredTags, ...filterTags])],
             requiredTag: requiredTag || null,
           },
         }),
@@ -272,7 +278,7 @@ const PhotoGrid = ({ requiredTag, filterTags = [] }: PhotoGridProps) => {
 
   useEffect(() => {
     loadImages();
-  }, [requiredTag, filterTags.join(",")]);
+  }, [requiredTag, requiredTags.join(","), filterTags.join(",")]);
 
   const handleNextImage = useCallback(() => {
     if (!selected || !imageFiles) return;
@@ -444,7 +450,6 @@ const PhotoGrid = ({ requiredTag, filterTags = [] }: PhotoGridProps) => {
 
   return (
     <div>
-
       {imageFiles === undefined && (
         <div className="p-8 text-center">
           <p>Loading images...</p>

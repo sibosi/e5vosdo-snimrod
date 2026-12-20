@@ -588,6 +588,82 @@ export async function searchImagesByTags(
   return await batchFetchTagsForImages(images);
 }
 
+export async function searchImagesByTagCriteria(
+  selfUser: UserType,
+  options: {
+    includedTagNames: string[];
+    excludedTagNames: string[];
+    exactMatch?: boolean;
+  },
+): Promise<MediaImageWithTags[]> {
+  gate(selfUser, ["admin", "media_admin"]);
+
+  const includedTagNames = [...new Set(options.includedTagNames)];
+  const excludedTagNames = [...new Set(options.excludedTagNames)];
+  const conditions: string[] = [];
+  const params: (string | number)[] = [];
+
+  if (includedTagNames.length > 0) {
+    const placeholders = includedTagNames.map(() => "?").join(",");
+    conditions.push(`(
+      SELECT COUNT(DISTINCT included_tags.tag_name)
+      FROM media_images_to_tags included_relations
+      JOIN media_images_tags included_tags
+        ON included_tags.id = included_relations.media_image_tag_id
+      WHERE included_relations.media_image_id = images.id
+        AND included_tags.tag_name IN (${placeholders})
+    ) = ?`);
+    params.push(...includedTagNames, includedTagNames.length);
+  }
+
+  if (excludedTagNames.length > 0) {
+    const placeholders = excludedTagNames.map(() => "?").join(",");
+    conditions.push(`NOT EXISTS (
+      SELECT 1
+      FROM media_images_to_tags excluded_relations
+      JOIN media_images_tags excluded_tags
+        ON excluded_tags.id = excluded_relations.media_image_tag_id
+      WHERE excluded_relations.media_image_id = images.id
+        AND excluded_tags.tag_name IN (${placeholders})
+    )`);
+    params.push(...excludedTagNames);
+  }
+
+  if (options.exactMatch) {
+    if (includedTagNames.length > 0) {
+      const placeholders = includedTagNames.map(() => "?").join(",");
+      conditions.push(`NOT EXISTS (
+        SELECT 1
+        FROM media_images_to_tags exact_relations
+        JOIN media_images_tags exact_tags
+          ON exact_tags.id = exact_relations.media_image_tag_id
+        WHERE exact_relations.media_image_id = images.id
+          AND exact_tags.tag_name NOT IN (${placeholders})
+      )`);
+      params.push(...includedTagNames);
+    } else {
+      conditions.push(`NOT EXISTS (
+        SELECT 1
+        FROM media_images_to_tags exact_relations
+        WHERE exact_relations.media_image_id = images.id
+      )`);
+    }
+  }
+
+  if (conditions.length === 0) {
+    return [];
+  }
+
+  const query = `
+    SELECT images.*
+    FROM media_images images
+    WHERE ${conditions.join(" AND ")}
+    ORDER BY images.id DESC
+  `;
+  const images = (await dbreq(query, params)) as any[];
+  return batchFetchTagsForImages(images);
+}
+
 /**
  * Get all images with their tags (for admin panel) - with pagination
  */

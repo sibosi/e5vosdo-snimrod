@@ -33,6 +33,11 @@ interface ImageTaggerProps {
   onTagsChange: () => void;
 }
 
+interface SearchTag {
+  tag_name: string;
+  excluded: boolean;
+}
+
 const IMAGES_PER_PAGE = 20;
 
 const ImageTagger: React.FC<ImageTaggerProps> = ({ tags, onTagsChange }) => {
@@ -42,7 +47,9 @@ const ImageTagger: React.FC<ImageTaggerProps> = ({ tags, onTagsChange }) => {
   const [hasMore, setHasMore] = useState(true);
   const [total, setTotal] = useState(0);
   const [selectedImages, setSelectedImages] = useState<Set<number>>(new Set());
-  const [searchTags, setSearchTags] = useState<string[]>([]);
+  const [searchTags, setSearchTags] = useState<SearchTag[]>([]);
+  const [excludeNextTag, setExcludeNextTag] = useState(false);
+  const [exactMatch, setExactMatch] = useState(false);
   const [tagInput, setTagInput] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,8 +71,15 @@ const ImageTagger: React.FC<ImageTaggerProps> = ({ tags, onTagsChange }) => {
       try {
         const offset = reset ? 0 : images.length;
         let url = `/api/admin/media/images/tags?limit=${IMAGES_PER_PAGE}&offset=${offset}`;
-        if (searchTags.length > 0) {
-          url = `/api/admin/media/images/tags?search=${encodeURIComponent(searchTags.join(","))}`;
+        if (searchTags.length > 0 || exactMatch) {
+          const params = new URLSearchParams();
+          searchTags.forEach(({ tag_name, excluded }) => {
+            params.append(excluded ? "exclude" : "include", tag_name);
+          });
+          if (exactMatch) {
+            params.set("exactMatch", "true");
+          }
+          url = `/api/admin/media/images/tags?${params.toString()}`;
         }
 
         const res = await fetch(url);
@@ -88,14 +102,14 @@ const ImageTagger: React.FC<ImageTaggerProps> = ({ tags, onTagsChange }) => {
         setLoadingMore(false);
       }
     },
-    [searchTags, images.length],
+    [searchTags, exactMatch, images.length],
   );
 
   // Initial load
   useEffect(() => {
     fetchImages(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchTags]);
+  }, [searchTags, exactMatch]);
 
   // Infinite scroll observer
   useEffect(() => {
@@ -144,14 +158,31 @@ const ImageTagger: React.FC<ImageTaggerProps> = ({ tags, onTagsChange }) => {
   };
 
   const handleAddSearchTag = () => {
-    if (tagInput.trim() && !searchTags.includes(tagInput.trim())) {
-      setSearchTags([...searchTags, tagInput.trim()]);
-      setTagInput("");
-    }
+    const tagName = tagInput.trim();
+    if (!tagName) return;
+
+    setSearchTags((current) => {
+      const existing = current.find(
+        (tag) => tag.tag_name.toLowerCase() === tagName.toLowerCase(),
+      );
+      if (existing) {
+        return current.map((tag) =>
+          tag === existing ? { ...tag, excluded: excludeNextTag } : tag,
+        );
+      }
+      return [...current, { tag_name: tagName, excluded: excludeNextTag }];
+    });
+    setTagInput("");
   };
 
   const handleRemoveSearchTag = (tag: string) => {
-    setSearchTags(searchTags.filter((t) => t !== tag));
+    setSearchTags(searchTags.filter((t) => t.tag_name !== tag));
+  };
+
+  const handleClearSearch = () => {
+    setSearchTags([]);
+    setExactMatch(false);
+    setExcludeNextTag(false);
   };
 
   const handleAddTagToSelection = () => {
@@ -281,22 +312,45 @@ const ImageTagger: React.FC<ImageTaggerProps> = ({ tags, onTagsChange }) => {
             Hozzáad
           </button>
           <button
-            onClick={() => setSearchTags([])}
+            onClick={handleClearSearch}
             className="rounded-lg bg-foreground-500 px-4 py-2 text-foreground hover:bg-foreground-600"
           >
             Törlés
           </button>
         </div>
+        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={excludeNextTag}
+              onChange={(e) => setExcludeNextTag(e.target.checked)}
+            />
+            A következő címke ne legyen rajta
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={exactMatch}
+              onChange={(e) => setExactMatch(e.target.checked)}
+            />
+            Pontos egyezés: csak a megadott címkék legyenek rajta
+          </label>
+        </div>
         {searchTags.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-2">
-            {searchTags.map((tag) => (
+            {searchTags.map(({ tag_name, excluded }) => (
               <span
-                key={tag}
-                className="flex items-center gap-1 rounded-full bg-selfprimary-100 px-3 py-1 text-sm text-selfprimary-800"
+                key={tag_name}
+                className={`flex items-center gap-1 rounded-full px-3 py-1 text-sm ${
+                  excluded
+                    ? "bg-danger-100 text-danger-800"
+                    : "bg-selfprimary-100 text-selfprimary-800"
+                }`}
               >
-                {tag}
+                {excluded && <span className="font-semibold">NINCS:</span>}
+                {tag_name}
                 <button
-                  onClick={() => handleRemoveSearchTag(tag)}
+                  onClick={() => handleRemoveSearchTag(tag_name)}
                   className="ml-1 text-selfprimary-600 hover:text-selfprimary-800"
                 >
                   x
@@ -457,7 +511,7 @@ const ImageTagger: React.FC<ImageTaggerProps> = ({ tags, onTagsChange }) => {
 
       {!loading && images.length === 0 && (
         <div className="p-8 text-center text-foreground-500">
-          {searchTags.length > 0
+          {searchTags.length > 0 || exactMatch
             ? "Nincs találat a megadott címkékre."
             : "Nincsenek képek a galériában."}
         </div>
@@ -487,7 +541,7 @@ const ImageTagger: React.FC<ImageTaggerProps> = ({ tags, onTagsChange }) => {
       {/* Summary */}
       <div className="mt-4 text-sm text-foreground-500">
         {images.length} / {total} kép betöltve
-        {searchTags.length > 0 && ` a szűrésnek megfelelően`}
+        {(searchTags.length > 0 || exactMatch) && ` a szűrésnek megfelelően`}
       </div>
     </div>
   );

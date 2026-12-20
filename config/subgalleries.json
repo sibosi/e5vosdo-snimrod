@@ -28,9 +28,9 @@
   },
   {
     "slug": "szalagavato",
-    "title": "Szalagavató 2025",
+    "title": "Szalagavató 2026",
     "description": "Add meg a jelszót a galéria megtekintéséhez",
-    "requiredTags": ["Szalagavató"],
+    "requiredTags": ["2026-2027", "Szalagavató"],
     "language": "hu",
     "cookieName": "szalagavato_auth",
     "tokenScope": "szalagavato",

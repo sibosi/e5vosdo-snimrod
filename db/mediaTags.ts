@@ -282,6 +282,24 @@ export async function getTagsForImage(
   )) as any[];
 }
 
+export async function imageHasTag(
+  imageId: number,
+  tagName: string,
+): Promise<boolean> {
+  const rows = (await dbreq(
+    `SELECT 1
+     FROM media_images_to_tags relations
+     JOIN media_images_tags tags
+       ON tags.id = relations.media_image_tag_id
+     WHERE relations.media_image_id = ?
+       AND LOWER(TRIM(tags.tag_name)) = LOWER(TRIM(?))
+     LIMIT 1`,
+    [imageId, tagName],
+  )) as Array<{ 1: number }>;
+
+  return rows.length > 0;
+}
+
 /**
  * Attach a tag to an image (media_admin only)
  */

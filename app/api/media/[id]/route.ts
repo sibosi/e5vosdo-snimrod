@@ -6,6 +6,7 @@ import {
   updateImagePreview,
   MediaImageType,
 } from "@/db/mediaPhotos";
+import { imageHasTag } from "@/db/mediaTags";
 import { getDriveClient } from "@/db/autobackup";
 import {
   isCached,
@@ -29,6 +30,7 @@ import sharp from "sharp";
 import { Readable } from "stream";
 
 const BIMUN_SKIP_AUTH = process.env.BIMUN_SKIP_AUTH === "true";
+const DONT_CACHE_TAG = "dont-cache";
 
 /** Segéd: stream -> Buffer */
 async function streamToBuffer(stream: NodeJS.ReadableStream): Promise<Buffer> {
@@ -310,6 +312,8 @@ async function serveMedia(request: Request, params: Promise<{ id: string }>) {
     );
   }
 
+  const bypassServerCache = await imageHasTag(imageId, DONT_CACHE_TAG);
+
   // === 1. HELYI CACHE ELLENŐRZÉS ===
   if (isCached(imageId, size)) {
     const cachedBuffer = readCachedFile(imageId, size);
@@ -325,7 +329,9 @@ async function serveMedia(request: Request, params: Promise<{ id: string }>) {
   }
 
   // === 2. DRIVE-ON TÁROLT PREVIEW ELLENŐRZÉS ===
-  const previewDriveId = getPreviewDriveId(image, size);
+  const previewDriveId = bypassServerCache
+    ? undefined
+    : getPreviewDriveId(image, size);
   if (previewDriveId) {
     console.log(
       `[media-proxy] Local cache MISS, fetching preview from Drive: ${previewDriveId}`,
@@ -362,9 +368,12 @@ async function serveMedia(request: Request, params: Promise<{ id: string }>) {
   }
 
   // Helyi cache-be mentés
-  writeCacheFile(imageId, size, result.buffer);
+  if (!bypassServerCache) {
+    writeCacheFile(imageId, size, result.buffer);
+  }
 
   // Drive-ra feltöltés (backup)
+
   const uploadedDriveId = await uploadPreviewToDrive(
     result.buffer,
     image.original_file_name ?? `image_${imageId}`,

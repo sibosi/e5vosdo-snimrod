@@ -1,32 +1,83 @@
 version: "3.8"
+
 services:
   app:
     image: ghcr.io/sibosi/e5vosdo-snimrod:latest
-    ports:
-      - "3000:3000"
+    restart: always
     env_file:
       - .env
-    restart: always
+    expose:
+      - "3000"
+    networks:
+      - internal
     deploy:
       mode: replicated
-      replicas: 3
+      replicas: 1
 
-    watchtower:
-      image: containrrr/watchtower
-      volumes:
-        - /var/run/docker.sock:/var/run/docker.sock
-      restart: unless-stopped
-      command: --cleanup --interval 300
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    networks:
+      - internal
+    depends_on:
+      - app
 
   feed-refresh:
     image: alpine:3.20
     restart: unless-stopped
     depends_on:
       - app
+    networks:
+      - internal
     command:
       - sh
       - -c
       - |
         apk add --no-cache curl
-        echo '*/15 * * * * curl --fail --silent --show-error -H "Accept: application/json" "http://app:3000/api/feed/instagram/refresh" >/dev/null 2>&1' > /etc/crontabs/root
+        echo '*/15 * * * * curl --fail --silent --show-error -H "Accept: application/json" "http://app:3000/api/feed/instagram/refresh" >/dev/null 2>&1' > /etc/crontabs/ro>
         crond -f -l 8
+
+  mysql:
+    image: mysql:8.4
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - internal
+
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    restart: unless-stopped
+    volumes:
+      - uptime_data:/app/data
+    ports:
+      - "3001:3001" # A tűzfalad miatt ezt csak SSH tunnelen vagy Tailscale-en át éred el!
+    networks:
+      - internal
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    restart: unless-stopped
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+    networks:
+      - internal
+
+networks:
+  internal:
+    driver: bridge
+
+volumes:
+  mysql_data:
+  uptime_data:

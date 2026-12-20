@@ -29,6 +29,8 @@ const PREVIEW_CONFIG = {
   },
 } as const;
 
+const DONT_CACHE_TAG = "dont-cache";
+
 /** Segéd: stream -> Buffer */
 async function streamToBuffer(stream: NodeJS.ReadableStream): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -42,7 +44,7 @@ async function streamToBuffer(stream: NodeJS.ReadableStream): Promise<Buffer> {
 }
 
 // GET: Progress lekérdezése
-export async function GET() {
+export function GET() {
   return NextResponse.json(getGlobalProgress());
 }
 
@@ -72,7 +74,7 @@ export async function POST(req: Request) {
     const size: "small" | "large" = rawSize;
 
     // Aszinkron indítás
-    (async () => {
+    void (async () => {
       if (!startOperation("cache-local", { size })) {
         return;
       }
@@ -82,9 +84,21 @@ export async function POST(req: Request) {
 
         setCurrentFile("Fetching all images...");
 
-        // Minden kép
+        // Minden kép, ami nincs a DONT_CACHE_TAG taggel ellátva
         const images = (await dbreq(
-          "SELECT id, original_drive_id, original_file_name, small_preview_drive_id, large_preview_drive_id FROM media_images WHERE COALESCE(media_type, 'image') = 'image'",
+          `SELECT images.id, images.original_drive_id, images.original_file_name,
+                  images.small_preview_drive_id, images.large_preview_drive_id
+           FROM media_images AS images
+           WHERE COALESCE(images.media_type, 'image') = 'image'
+             AND NOT EXISTS (
+               SELECT 1
+               FROM media_images_to_tags AS relations
+               JOIN media_images_tags AS tags
+                 ON tags.id = relations.media_image_tag_id
+               WHERE relations.media_image_id = images.id
+                 AND LOWER(TRIM(tags.tag_name)) = LOWER(TRIM(?))
+             )`,
+          [DONT_CACHE_TAG],
         )) as {
           id: number;
           original_drive_id: string;

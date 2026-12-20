@@ -77,76 +77,56 @@ export async function getAllTags(selfUser: UserType): Promise<MediaTagType[]> {
 
 export async function getMediaNavigationTags(
   selfUser: UserType,
-  yearName?: string,
-  eventMainName?: string,
+  requiredTags: string[],
 ): Promise<MediaTagType[]> {
   gate(selfUser, ["user", "media_view"]);
 
-  if (!yearName) {
+  if (requiredTags.length === 0) {
     return (await dbreq(
-      `SELECT id, tag_name, tag_type
-       FROM media_images_tags
-       ORDER BY tag_type ASC, id DESC`,
+      `SELECT
+        images_tags.id,
+        images_tags.tag_name,
+        images_tags.tag_type
+      FROM media_images_tags AS images_tags
+      JOIN media_images_to_tags AS images_to_tags
+        ON images_to_tags.media_image_tag_id = images_tags.id
+      JOIN media_images AS images
+        ON images.id = images_to_tags.media_image_id
+      GROUP BY images_tags.id, images_tags.tag_name, images_tags.tag_type
+      ORDER BY MIN(images.id) DESC, images_tags.id ASC;`,
     )) as MediaTagType[];
   }
 
-  if (!eventMainName) {
-    return (await dbreq(
-      `SELECT
-        event_tags.id,
-        event_tags.tag_name,
-        event_tags.tag_type
-      FROM media_images_tags AS event_tags
-      JOIN media_images_to_tags AS event_relation
-        ON event_relation.media_image_tag_id = event_tags.id
-      JOIN media_images AS images
-        ON images.id = event_relation.media_image_id
-      WHERE EXISTS (
-          SELECT 1
-          FROM media_images_to_tags AS year_relation
-          JOIN media_images_tags AS year_tags
-            ON year_tags.id = year_relation.media_image_tag_id
-          WHERE year_relation.media_image_id = event_relation.media_image_id
-            AND year_tags.tag_type = 'year'
-            AND year_tags.tag_name = ?
-        )
-      GROUP BY event_tags.id, event_tags.tag_name, event_tags.tag_type
-      ORDER BY MIN(images.id) DESC, event_tags.id ASC;`,
-      [yearName],
-    )) as MediaTagType[];
-  }
+  const uniqueTagNames = [
+    ...new Set(requiredTags.map((tag) => tag.trim()).filter(Boolean)),
+  ];
+  if (uniqueTagNames.length === 0) return [];
+
+  const placeholders = uniqueTagNames.map(() => "?").join(",");
 
   return (await dbreq(
     `SELECT
-        event_parts.id,
-        event_parts.tag_name,
-        event_parts.tag_type
-      FROM media_images_tags AS event_parts
-      JOIN media_images_to_tags AS part_relation
-        ON part_relation.media_image_tag_id = event_parts.id
+        images_tags.id,
+        images_tags.tag_name,
+        images_tags.tag_type
+      FROM media_images_tags AS images_tags
+      JOIN media_images_to_tags AS images_to_tags
+        ON images_to_tags.media_image_tag_id = images_tags.id
       JOIN media_images AS images
-        ON images.id = part_relation.media_image_id
+        ON images.id = images_to_tags.media_image_id
       WHERE EXISTS (
           SELECT 1
-          FROM media_images_to_tags AS year_relation
-          JOIN media_images_tags AS year_tags
-            ON year_tags.id = year_relation.media_image_tag_id
-          WHERE year_relation.media_image_id = part_relation.media_image_id
-            AND year_tags.tag_type = 'year'
-            AND year_tags.tag_name = ?
+          FROM media_images_to_tags AS inner_relation
+          JOIN media_images_tags AS required_tags
+            ON required_tags.id = inner_relation.media_image_tag_id
+          WHERE inner_relation.media_image_id = images_to_tags.media_image_id
+            AND required_tags.tag_name IN (${placeholders})
+          GROUP BY inner_relation.media_image_id
+          HAVING COUNT(DISTINCT required_tags.tag_name) = ?
         )
-        AND EXISTS (
-          SELECT 1
-          FROM media_images_to_tags AS event_relation
-          JOIN media_images_tags AS event_tags
-            ON event_tags.id = event_relation.media_image_tag_id
-          WHERE event_relation.media_image_id = part_relation.media_image_id
-            AND event_tags.tag_type = 'event_main'
-            AND event_tags.tag_name = ?
-        )
-      GROUP BY event_parts.id, event_parts.tag_name, event_parts.tag_type
-      ORDER BY MIN(images.id) DESC, event_parts.id ASC;`,
-    [yearName, eventMainName],
+      GROUP BY images_tags.id, images_tags.tag_name, images_tags.tag_type
+      ORDER BY MIN(images.id) DESC, images_tags.id ASC;`,
+    [...uniqueTagNames, uniqueTagNames.length],
   )) as MediaTagType[];
 }
 

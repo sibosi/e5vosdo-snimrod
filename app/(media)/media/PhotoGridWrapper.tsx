@@ -34,8 +34,8 @@ const PhotoGridWrapper = ({
 
   useEffect(() => {
     const params = new URLSearchParams();
-    if (selectedTags[0]) params.set("year", selectedTags[0]);
-    if (selectedTags[1]) params.set("event_main", selectedTags[1]);
+    params.append("requiredTags", requiredTag || "");
+    selectedTags.forEach((tag) => params.append("requiredTags", tag));
 
     fetch(`/api/media/navigation-tags?${params.toString()}`)
       .then((res) => res.json())
@@ -47,21 +47,30 @@ const PhotoGridWrapper = ({
       .catch((err) => {
         console.error("Error fetching tags:", err);
       });
-  }, [selectedTags[0], selectedTags[1]]);
+  }, [requiredTag, selectedTags]);
 
-  const filteredTags =
-    selectedTags.length === 0
-      ? availableTags.filter(
-          (tag) =>
-            (searchQuery.trim() || tag.tag_type == "year") &&
-            tag.tag_name.toLowerCase().includes(searchQuery.toLowerCase()),
-        )
-      : availableTags.filter(
-          (tag) =>
-            (searchQuery.trim() ||
-              (tag.tag_type !== "madeBy" && tag.tag_type !== "person")) &&
-            tag.tag_name.toLowerCase().includes(searchQuery.toLowerCase()),
-        );
+  const filteredTags = [];
+
+  // If there aren't any tags of type "year", add years to the filteredTags array
+  if (!availableTags.some((tag) => tag.tag_type === "year")) {
+    filteredTags.push(
+      ...availableTags.filter((tag) => tag.tag_type === "year"),
+    );
+  }
+
+  // If there aren't any tags of type "event_main", add event mains to the filteredTags array
+  if (!availableTags.some((tag) => tag.tag_type === "event_main")) {
+    filteredTags.push(
+      ...availableTags.filter((tag) => tag.tag_type === "event_main"),
+    );
+  }
+
+  // If there is a event_main tag, add all relevant tags of type "event_part" to the filteredTags array
+  if (availableTags.some((tag) => tag.tag_type === "event_main")) {
+    filteredTags.push(
+      ...availableTags.filter((tag) => tag.tag_type === "event_part"),
+    );
+  }
 
   const toggleTag = (tagName: string) => {
     setSelectedTags((prev) => {

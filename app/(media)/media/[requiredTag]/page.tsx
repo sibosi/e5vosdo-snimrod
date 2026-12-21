@@ -3,8 +3,7 @@ import { cookies } from "next/headers";
 import { getSubgallery } from "@/config/subgalleries";
 import { verifySubgalleryToken } from "@/lib/subgalleryAuth";
 import PleaseLogin from "@/app/(e5vosdo)/me/redirectToLogin";
-import PhotoGridWrapper from "../PhotoGridWrapper";
-import SubgalleryGallery from "../SubgalleryGallery";
+import GalleryWrapper from "../GalleryWrapper";
 
 type PageProps = {
   params: Promise<{ requiredTag: string }>;
@@ -34,7 +33,7 @@ const MediaPage = async ({ params }: PageProps) => {
     );
 
     return (
-      <SubgalleryGallery
+      <GalleryWrapper
         initialAuthenticated={
           initialAuthenticated || Boolean(session?.user?.email)
         }
@@ -67,7 +66,7 @@ const MediaPage = async ({ params }: PageProps) => {
         <span className="text-center">Szalagavatós képek megtekintése ➜</span>
       </Link>
       */}
-      <PhotoGridWrapper initialTags={initialTags} />
+      <GalleryWrapper initialTags={initialTags} />
     </div>
   );
 };

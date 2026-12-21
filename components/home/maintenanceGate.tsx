@@ -14,7 +14,7 @@ const MaintenanceGate = ({
 }) => {
   if (!isActive) return children;
 
-  if (!selfUser || !hasPermission(selfUser, "tester"))
+  if (!selfUser || !hasPermission(selfUser, ["tester", "media_admin"]))
     return <MaintenancePage selfUser={selfUser} />;
 
   return children;

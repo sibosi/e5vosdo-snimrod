@@ -83,21 +83,14 @@ const PhotoGridWrapper = ({
     filteredTags.push(
       ...availableTags.filter((tag) => tag.tag_type === "year"),
     );
-  }
-
-  // If there aren't any tags of type "event_main", add event mains to the filteredTags array
-  if (
-    !requiredAndSelectedTagsWithTypes.some(
-      (tag) => tag.tag_type === "event_main",
-    )
-  ) {
+  } else {
     filteredTags.push(
       ...availableTags.filter((tag) => tag.tag_type === "event_main"),
     );
   }
 
-  // If there is a event_main tag, add all relevant tags of type "event_part" to the filteredTags array
   if (
+    // If there is a event_main tag, add all relevant tags of type "event_part" to the filteredTags array
     requiredAndSelectedTagsWithTypes.some(
       (tag) => tag.tag_type === "event_main",
     )

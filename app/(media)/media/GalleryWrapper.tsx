@@ -110,8 +110,7 @@ const GalleryWrapper = ({
         );
         const hasSelectedEventMain = tagsWithTypes.some(
           (tag) =>
-            selectedTagNames.has(tag.tag_name) &&
-            tag.tag_type === "event_main",
+            selectedTagNames.has(tag.tag_name) && tag.tag_type === "event_main",
         );
 
         if (!hasSelectedYear) {
@@ -302,9 +301,6 @@ const GalleryWrapper = ({
                   </button>
                 ))
               )}
-              {JSON.stringify(allAvailableTags)}
-              {JSON.stringify(recommendedSearchTags)}
-              {JSON.stringify(searchResults)}
             </div>
 
             {isSubgallery && (

@@ -123,10 +123,9 @@ export async function getMediaNavigationTags(
           GROUP BY inner_relation.media_image_id
           HAVING COUNT(DISTINCT required_tags.tag_name) = ?
         )
-      AND images_tags.tag_name NOT IN (${placeholders})
       GROUP BY images_tags.id, images_tags.tag_name, images_tags.tag_type
       ORDER BY MIN(images.id) DESC, images_tags.id ASC;`,
-    [...uniqueTagNames, uniqueTagNames.length, ...uniqueTagNames],
+    [...uniqueTagNames, uniqueTagNames.length],
   )) as MediaTagType[];
 }
 

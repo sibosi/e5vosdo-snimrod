@@ -24,6 +24,11 @@ const PhotoGridWrapper = ({
   const [searchQuery, setSearchQuery] = useState("");
   const [isTagMenuOpen, setIsTagMenuOpen] = useState(false);
 
+  const [
+    requiredAndSelectedTagsWithTypes,
+    setRequiredAndSelectedTagsWithTypes,
+  ] = useState<MediaTagType[]>([]);
+
   useEffect(() => {
     const path = selectedTags.length
       ? `/media/${selectedTags.map((tag) => encodeURIComponent(tag)).join(",")}`
@@ -32,41 +37,71 @@ const PhotoGridWrapper = ({
     window.history.replaceState(null, "", path);
   }, [selectedTags]);
 
-  useEffect(() => {
+  async function fetchNavigationTags() {
     const params = new URLSearchParams();
     params.append("requiredTags", requiredTag || "");
     selectedTags.forEach((tag) => params.append("requiredTags", tag));
 
-    fetch(`/api/media/navigation-tags?${params.toString()}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data)) {
-          setAvailableTags(data);
-        }
-      })
-      .catch((err) => {
-        console.error("Error fetching tags:", err);
-      });
+    try {
+      const navigationTags = await (
+        await fetch(`/api/media/navigation-tags?${params.toString()}`)
+      ).json();
+
+      if (Array.isArray(navigationTags)) {
+        setRequiredAndSelectedTagsWithTypes(
+          navigationTags.filter((tag: MediaTagType) =>
+            [...selectedTags, requiredTag || ""].includes(tag.tag_name),
+          ),
+        );
+        setAvailableTags(
+          navigationTags.filter(
+            (tag: MediaTagType) =>
+              ![...selectedTags, requiredTag || ""].includes(tag.tag_name),
+          ),
+        );
+      } else {
+        console.error(
+          "Invalid response format for navigation tags:",
+          navigationTags,
+        );
+      }
+    } catch (err) {
+      console.error("Error fetching tags:", err);
+    }
+  }
+
+  useEffect(() => {
+    void fetchNavigationTags();
   }, [requiredTag, selectedTags]);
 
   const filteredTags = [];
 
   // If there aren't any tags of type "year", add years to the filteredTags array
-  if (!availableTags.some((tag) => tag.tag_type === "year")) {
+  if (
+    !requiredAndSelectedTagsWithTypes.some((tag) => tag.tag_type === "year")
+  ) {
     filteredTags.push(
       ...availableTags.filter((tag) => tag.tag_type === "year"),
     );
   }
 
   // If there aren't any tags of type "event_main", add event mains to the filteredTags array
-  if (!availableTags.some((tag) => tag.tag_type === "event_main")) {
+  if (
+    !requiredAndSelectedTagsWithTypes.some(
+      (tag) => tag.tag_type === "event_main",
+    )
+  ) {
     filteredTags.push(
       ...availableTags.filter((tag) => tag.tag_type === "event_main"),
     );
   }
 
   // If there is a event_main tag, add all relevant tags of type "event_part" to the filteredTags array
-  if (availableTags.some((tag) => tag.tag_type === "event_main")) {
+  if (
+    requiredAndSelectedTagsWithTypes.some(
+      (tag) => tag.tag_type === "event_main",
+    )
+  ) {
     filteredTags.push(
       ...availableTags.filter((tag) => tag.tag_type === "event_part"),
     );

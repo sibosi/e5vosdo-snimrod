@@ -167,6 +167,7 @@ const LazyMedia = ({
     <button
       type="button"
       ref={containerRef}
+      id={`media-thumbnail-${media.id}`}
       style={{ width, height, backgroundColor: bgColor ?? "gray" }}
       className="relative block cursor-pointer overflow-hidden border-0 p-0 text-left align-top"
       onClick={onClick}
@@ -384,11 +385,22 @@ const PhotoGrid = ({ filterTags = [] }: PhotoGridProps) => {
 
   useEffect(() => {
     if (!selected) return;
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeModal();
       if (e.key === "ArrowRight") handleNextImage();
       if (e.key === "ArrowLeft") handlePreviousImage();
     };
+    // scroll to / focus on the right image in the background when modal is open and user presses arrow keys
+
+    const thumbnailElement = document.getElementById(
+      `media-thumbnail-${selected.id}`,
+    );
+    if (thumbnailElement) {
+      thumbnailElement.scrollIntoView({ behavior: "smooth", block: "center" });
+      thumbnailElement.focus();
+    }
+
     globalThis.addEventListener("keydown", onKey);
     return () => globalThis.removeEventListener("keydown", onKey);
   }, [selected, closeModal, handleNextImage, handlePreviousImage]);

@@ -44,9 +44,7 @@ export async function GET(request: NextRequest) {
         .split(",")
         .map((t) => t.trim())
         .filter((t) => t.length > 0);
-      const images = await searchImagesByTags(selfUser, {
-        tagNames: tagNames,
-      });
+      const images = await searchImagesByTags(selfUser, tagNames);
       return NextResponse.json({ images });
     }
 

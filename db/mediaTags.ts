@@ -471,102 +471,20 @@ async function batchFetchTagsForImages(
 
 /**
  * Search images by tags (user access)
- * @param options.tagNames - Filter tags
- * All supplied tags must match.
- * @param options.requiredTag - Tag that must be present on all results (always AND)
+ * Every supplied filter tag must match.
  */
 export async function searchImagesByTags(
   selfUser: UserType,
-  options: {
-    tagNames: string[];
-    requiredTag?: string | null;
-  },
+  filterTags: string[],
 ): Promise<MediaImageWithTags[]> {
   gate(selfUser, ["user", "media_view"]);
 
-  const { tagNames, requiredTag } = options;
-  // Cache ellenőrzés: Szalagavató tag, üres tagNames.
-  if (requiredTag === "Szalagavató" && tagNames.length === 0) {
-    const now = Date.now();
-    if (szalagavatoCache && szalagavatoCache.expires > now) {
-      return szalagavatoCache.value;
-    }
-  }
+  const uniqueFilterTags = [
+    ...new Set(filterTags.map((tag) => tag.trim()).filter(Boolean)),
+  ];
+  if (uniqueFilterTags.length === 0) return [];
 
-  // Ha nincs se requiredTag se filterTags, üres eredmény
-  if (!requiredTag && tagNames.length === 0) {
-    return [];
-  }
-
-  // Ha csak requiredTag van, azt keressük
-  if (requiredTag && tagNames.length === 0) {
-    const query = `
-      SELECT DISTINCT images.*
-      FROM media_images images
-      JOIN media_images_to_tags relations ON images.id = relations.media_image_id
-      JOIN media_images_tags tags ON relations.media_image_tag_id = tags.id
-      WHERE tags.tag_name = ?
-      ORDER BY images.id DESC
-    `;
-    const images = (await dbreq(query, [requiredTag])) as any[];
-    const result = await batchFetchTagsForImages(images);
-
-    // Cache frissítése Szalagavató tag esetén
-    if (requiredTag === "Szalagavató") {
-      szalagavatoCache = {
-        value: result,
-        expires: Date.now() + SZALAGAVATO_CACHE_TTL,
-      };
-    }
-
-    return result;
-  }
-
-  // Ha van requiredTag és filterTags is
-  if (requiredTag && tagNames.length > 0) {
-    // Először lekérjük a requiredTag-gel rendelkező képeket
-    // Aztán szűrjük a filterTags alapján
-    const requiredQuery = `
-      SELECT DISTINCT images.id
-      FROM media_images images
-      JOIN media_images_to_tags relations ON images.id = relations.media_image_id
-      JOIN media_images_tags tags ON relations.media_image_tag_id = tags.id
-      WHERE tags.tag_name = ?
-    `;
-    const requiredImages = (await dbreq(requiredQuery, [requiredTag])) as {
-      id: number;
-    }[];
-
-    if (requiredImages.length === 0) {
-      return [];
-    }
-
-    const requiredIds = requiredImages.map((img) => img.id);
-    const idPlaceholders = requiredIds.map(() => "?").join(",");
-    const tagPlaceholders = tagNames.map(() => "?").join(",");
-
-    let query: string;
-    let params: (string | number)[];
-
-    query = `
-      SELECT DISTINCT images.*
-      FROM media_images images
-      JOIN media_images_to_tags relations ON images.id = relations.media_image_id
-      JOIN media_images_tags tags ON relations.media_image_tag_id = tags.id
-      WHERE images.id IN (${idPlaceholders})
-        AND tags.tag_name IN (${tagPlaceholders})
-      GROUP BY images.id
-      HAVING COUNT(DISTINCT tags.tag_name) = ?
-      ORDER BY images.id DESC
-    `;
-    params = [...requiredIds, ...tagNames, tagNames.length];
-
-    const images = (await dbreq(query, params)) as any[];
-    return await batchFetchTagsForImages(images);
-  }
-
-  // Ha csak filterTags van (eredeti logika)
-  const placeholders = tagNames.map(() => "?").join(",");
+  const placeholders = uniqueFilterTags.map(() => "?").join(",");
 
   const query = `
     SELECT DISTINCT images.*
@@ -579,10 +497,11 @@ export async function searchImagesByTags(
     ORDER BY images.id DESC
   `;
 
-  const images = (await dbreq(query, [...tagNames, tagNames.length])) as any[];
-
-  // Batch fetch tags for all images
-  return await batchFetchTagsForImages(images);
+  const images = (await dbreq(query, [
+    ...uniqueFilterTags,
+    uniqueFilterTags.length,
+  ])) as any[];
+  return batchFetchTagsForImages(images);
 }
 
 export async function searchImagesByTagCriteria(

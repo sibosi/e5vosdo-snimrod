@@ -41,7 +41,6 @@ function isMediaTagArray(value: unknown): value is MediaTagType[] {
 }
 
 interface GalleryWrapperProps {
-  requiredTag?: string;
   initialTags?: string[];
   requiredTags?: string[];
   initialAuthenticated?: boolean;
@@ -50,10 +49,10 @@ interface GalleryWrapperProps {
   title?: string;
   description?: string;
   language?: "en" | "hu";
+  testing?: boolean;
 }
 
 const GalleryWrapper = ({
-  requiredTag,
   initialTags = [],
   requiredTags = [],
   initialAuthenticated = false,
@@ -62,24 +61,28 @@ const GalleryWrapper = ({
   title = "Eötvös Média - Gallery",
   description = "",
   language = "hu",
+  testing = false,
 }: GalleryWrapperProps) => {
   const isSubgallery = Boolean(authEndpoint);
-  const [availableTags, setAvailableTags] = useState<MediaTagType[]>([]);
   const [selectedTags, setSelectedTags] = useState<string[]>(initialTags);
+  const filterTags = [...new Set([...requiredTags, ...selectedTags])];
+  const filterTagsKey = JSON.stringify(filterTags);
+
+  const [recommendedSearchTags, setRecommendedSearchTags] = useState<
+    MediaTagType[]
+  >([]);
+
   const [searchQuery, setSearchQuery] = useState("");
+  const [allAvailableTags, setAllAvailableTags] = useState<MediaTagType[]>([]);
   const [isTagMenuOpen, setIsTagMenuOpen] = useState(false);
-  const requiredTagsKey = JSON.stringify(requiredTags);
 
   // fetch navigation-tags
   useEffect(() => {
-    if (isSubgallery) return;
-
     const controller = new AbortController();
     const params = new URLSearchParams();
-    if (requiredTag) params.append("requiredTags", requiredTag);
-    selectedTags.forEach((tag) => params.append("requiredTags", tag));
-
-    void (async () => {
+    const requestedFilterTags: string[] = JSON.parse(filterTagsKey);
+    requestedFilterTags.forEach((tag) => params.append("filterTags", tag));
+    async function fetchNavigationTags() {
       try {
         const response = await fetch(
           `/api/media/navigation-tags?${params.toString()}`,
@@ -89,66 +92,65 @@ const GalleryWrapper = ({
           throw new Error(`Tag lookup failed with status ${response.status}`);
         }
 
-        const data: unknown = await response.json();
-        if (!isMediaTagArray(data)) {
+        const tagsWithTypes: unknown = await response.json();
+        if (!isMediaTagArray(tagsWithTypes)) {
           throw new Error("Invalid response from navigation tags");
         }
-        setAvailableTags(data);
+
+        const selectedTagNames = new Set(requestedFilterTags);
+        const availableTags = tagsWithTypes.filter(
+          (tag) => !selectedTagNames.has(tag.tag_name),
+        );
+        setAllAvailableTags(availableTags);
+
+        const calculateRecommendedSearchTags = [];
+        const hasSelectedYear = tagsWithTypes.some(
+          (tag) =>
+            selectedTagNames.has(tag.tag_name) && tag.tag_type === "year",
+        );
+        const hasSelectedEventMain = tagsWithTypes.some(
+          (tag) =>
+            selectedTagNames.has(tag.tag_name) &&
+            tag.tag_type === "event_main",
+        );
+
+        if (!hasSelectedYear) {
+          calculateRecommendedSearchTags.push(
+            ...availableTags.filter((tag) => tag.tag_type === "year"),
+          );
+        } else {
+          calculateRecommendedSearchTags.push(
+            ...availableTags.filter((tag) => tag.tag_type === "event_main"),
+          );
+        }
+
+        if (hasSelectedEventMain) {
+          calculateRecommendedSearchTags.push(
+            ...availableTags.filter((tag) => tag.tag_type === "event_part"),
+          );
+        }
+
+        setRecommendedSearchTags(calculateRecommendedSearchTags);
       } catch (error) {
         if (error instanceof Error && error.name === "AbortError") return;
         console.error("Error fetching navigation tags:", error);
       }
-    })();
+    }
 
-    return () => controller.abort();
-  }, [isSubgallery, requiredTag, selectedTags]);
-
-  useEffect(() => {
-    if (!isSubgallery) return;
-
-    const controller = new AbortController();
-    const configuredRequiredTags: string[] = JSON.parse(requiredTagsKey);
-
-    const fetchRelevantTags = async () => {
-      try {
-        const response = await fetch("/api/getAllRelevantTagsForRequiredTags", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            module: "mediaTags",
-          },
-          body: JSON.stringify({ requiredTags: configuredRequiredTags }),
-          signal: controller.signal,
-        });
-        if (!response.ok) {
-          throw new Error(`Tag lookup failed with status ${response.status}`);
-        }
-
-        const data: unknown = await response.json();
-        if (!isMediaTagArray(data)) {
-          throw new Error("Invalid response from relevant tags");
-        }
-        setAvailableTags(data);
-      } catch (error) {
-        if (error instanceof Error && error.name === "AbortError") return;
-        console.error("Error fetching relevant tags:", error);
-      }
-    };
-
-    void fetchRelevantTags();
+    void fetchNavigationTags();
     globalThis.addEventListener(
       "password-gate-authenticated",
-      fetchRelevantTags,
+      fetchNavigationTags,
     );
 
     return () => {
       controller.abort();
       globalThis.removeEventListener(
         "password-gate-authenticated",
-        fetchRelevantTags,
+        fetchNavigationTags,
       );
     };
-  }, [isSubgallery, requiredTagsKey]);
+  }, [filterTagsKey]);
 
   useEffect(() => {
     if (isSubgallery) return;
@@ -159,58 +161,28 @@ const GalleryWrapper = ({
     window.history.replaceState(null, "", path);
   }, [isSubgallery, selectedTags]);
 
-  const selectedTagNames = new Set([
-    ...selectedTags,
-    ...(requiredTag ? [requiredTag] : []),
-  ]);
-  const tagsNotSelected = availableTags.filter(
-    (tag) => !selectedTagNames.has(tag.tag_name),
-  );
-  const selectedTagsWithTypes = availableTags.filter((tag) =>
-    selectedTagNames.has(tag.tag_name),
-  );
-
-  let candidateTags = tagsNotSelected;
-  if (!isSubgallery) {
-    candidateTags = [];
-    if (!selectedTagsWithTypes.some((tag) => tag.tag_type === "year")) {
-      candidateTags.push(
-        ...tagsNotSelected.filter((tag) => tag.tag_type === "year"),
-      );
-    } else {
-      candidateTags.push(
-        ...tagsNotSelected.filter((tag) => tag.tag_type === "event_main"),
-      );
-    }
-
-    if (selectedTagsWithTypes.some((tag) => tag.tag_type === "event_main")) {
-      candidateTags.push(
-        ...tagsNotSelected.filter((tag) => tag.tag_type === "event_part"),
-      );
-    }
-  } else {
-    candidateTags = availableTags;
-  }
-
-  const search = searchQuery.trim().toLowerCase();
-  const filteredTags = candidateTags.filter(
-    (tag) => !search || tag.tag_name.toLowerCase().includes(search),
-  );
-
   const toggleTag = (tagName: string) => {
     setSelectedTags((previousTags) => {
       if (previousTags.includes(tagName)) {
         return previousTags.filter((tag) => tag !== tagName);
       }
-      if (!isSubgallery && previousTags.length >= 3) return previousTags;
+
       return [...previousTags, tagName];
     });
+    setSearchQuery("");
   };
 
   const clearAllTags = () => {
     setSelectedTags([]);
     setSearchQuery("");
   };
+
+  const normalizedSearchQuery = searchQuery.trim().toLowerCase();
+  const searchResults = normalizedSearchQuery
+    ? allAvailableTags.filter((tag) =>
+        tag.tag_name.toLowerCase().includes(normalizedSearchQuery),
+      )
+    : recommendedSearchTags;
 
   const gallery = (
     <div className={isSubgallery ? "py-8" : "pb-8"}>
@@ -305,18 +277,18 @@ const GalleryWrapper = ({
             />
 
             <div className="flex max-h-60 flex-wrap gap-2 overflow-y-auto">
-              {filteredTags.length === 0 ? (
+              {searchResults.length === 0 ? (
                 <p className="text-sm text-foreground-500">
                   {language === "hu"
-                    ? search
+                    ? searchQuery
                       ? "Nincs találat"
                       : "Nincsenek elérhető címkék"
-                    : search
+                    : searchQuery
                       ? "No results"
                       : "No available tags"}
                 </p>
               ) : (
-                filteredTags.map((tag) => (
+                searchResults.map((tag) => (
                   <button
                     key={tag.id}
                     onClick={() => toggleTag(tag.tag_name)}
@@ -330,6 +302,9 @@ const GalleryWrapper = ({
                   </button>
                 ))
               )}
+              {JSON.stringify(allAvailableTags)}
+              {JSON.stringify(recommendedSearchTags)}
+              {JSON.stringify(searchResults)}
             </div>
 
             {isSubgallery && (
@@ -344,11 +319,11 @@ const GalleryWrapper = ({
         )}
       </div>
 
-      <PhotoGrid
-        requiredTag={requiredTag}
-        requiredTags={isSubgallery ? requiredTags : []}
-        filterTags={selectedTags}
-      />
+      {!testing ? (
+        <PhotoGrid filterTags={filterTags} />
+      ) : (
+        <div className="p-4">Testing mode</div>
+      )}
     </div>
   );
 

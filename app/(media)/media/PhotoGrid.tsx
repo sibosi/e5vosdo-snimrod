@@ -2,6 +2,14 @@
 
 import { MediaImageType } from "@/db/mediaPhotos";
 import { MediaTagType } from "@/db/mediaTags";
+import {
+  faCompress,
+  faDownload,
+  faExpand,
+  faSpinner,
+  faXmark,
+} from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import React, {
   useCallback,
   useEffect,
@@ -737,27 +745,40 @@ const MediaModal = ({
         <div className="absolute right-4 top-4 z-20 flex gap-2">
           {isImage && (
             <button
-              className="rounded-sm bg-selfprimary-600 px-3 py-2 text-sm text-foreground-50 disabled:cursor-not-allowed disabled:opacity-50"
+              type="button"
+              aria-label={downloading ? "Downloading" : "Download"}
+              title={downloading ? "Downloading" : "Download"}
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-selfprimary-600 text-foreground-50 hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
               onClick={(e) => {
                 e.stopPropagation();
                 void handleDownload();
               }}
               disabled={downloading}
             >
-              {downloading ? "Downloading..." : "Download"}
+              <FontAwesomeIcon
+                icon={downloading ? faSpinner : faDownload}
+                spin={downloading}
+                aria-hidden="true"
+              />
             </button>
           )}
           <button
-            className="rounded-sm bg-selfprimary-600 px-3 py-2 text-sm text-foreground-50"
-            onClick={() => setIsFullscreen(true)}
+            type="button"
+            aria-label="Exit fullscreen"
+            title="Exit fullscreen"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-selfprimary-600 text-foreground-50 hover:opacity-80"
+            onClick={() => setIsFullscreen(false)}
           >
-            Fullscreen
+            <FontAwesomeIcon icon={faCompress} aria-hidden="true" />
           </button>
           <button
-            className="rounded-sm bg-selfsecondary-600 px-3 py-2 text-sm text-foreground-50"
+            type="button"
+            aria-label="Exit"
+            title="Exit"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-selfsecondary-600 text-foreground-50 hover:opacity-80"
             onClick={onClose}
           >
-            Exit
+            <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
           </button>
         </div>
 
@@ -791,24 +812,37 @@ const MediaModal = ({
           <div className="flex gap-2">
             {isImage && (
               <button
-                className="rounded-sm bg-selfprimary-500 px-3 py-2 text-sm text-foreground-50 disabled:cursor-not-allowed disabled:opacity-50"
+                type="button"
+                aria-label={downloading ? "Downloading" : "Download"}
+                title={downloading ? "Downloading" : "Download"}
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-selfprimary-500 text-foreground-50 hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={handleDownload}
                 disabled={downloading}
               >
-                {downloading ? "Downloading..." : "Download"}
+                <FontAwesomeIcon
+                  icon={downloading ? faSpinner : faDownload}
+                  spin={downloading}
+                  aria-hidden="true"
+                />
               </button>
             )}
             <button
-              className="rounded-sm bg-selfprimary-500 px-3 py-2 text-sm text-foreground-50"
+              type="button"
+              aria-label="Fullscreen"
+              title="Fullscreen"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-selfprimary-500 text-foreground-50 hover:opacity-80"
               onClick={() => setIsFullscreen(true)}
             >
-              Fullscreen
+              <FontAwesomeIcon icon={faExpand} aria-hidden="true" />
             </button>
             <button
-              className="rounded-sm bg-selfsecondary-600 px-3 py-2 text-sm text-foreground-50"
+              type="button"
+              aria-label="Close"
+              title="Close"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-selfsecondary-600 text-foreground-50 hover:opacity-80"
               onClick={onClose}
             >
-              Close
+              <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
             </button>
           </div>
         </div>

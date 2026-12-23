@@ -6,6 +6,7 @@ import {
   updateImagePreview,
   MediaImageType,
 } from "@/db/mediaPhotos";
+import { imageHasTag } from "@/db/mediaTags";
 import { getDriveClient } from "@/db/autobackup";
 import {
   isCached,
@@ -19,16 +20,16 @@ import {
   MIN_QUALITY_THRESHOLD,
   MAX_COMPRESSION_ATTEMPTS,
 } from "@/config/mediaPreview";
-import {
-  SZALAGAVATO_COOKIE_NAME,
-  verifySzalagavatoToken,
-} from "@/lib/szalagavatoAuth";
-import { BIMUN_COOKIE_NAME, verifyBimunToken } from "@/lib/bimunAuth";
-import { ENMUN_COOKIE_NAME, verifyEnmunToken } from "@/lib/enmunAuth";
+import { getAuthenticatedSubgallery } from "@/lib/subgalleryAuth";
+import { SUBGALLERIES } from "@/config/subgalleries";
 import sharp from "sharp";
 import { Readable } from "stream";
 
-const BIMUN_SKIP_AUTH = process.env.BIMUN_SKIP_AUTH === "true";
+const SKIP_SUBGALLERY_AUTH = SUBGALLERIES.some(
+  (gallery) =>
+    gallery.skipAuthEnv && process.env[gallery.skipAuthEnv] === "true",
+);
+const DONT_CACHE_TAG = "dont-cache";
 
 /** Segéd: stream -> Buffer */
 async function streamToBuffer(stream: NodeJS.ReadableStream): Promise<Buffer> {
@@ -194,7 +195,7 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (BIMUN_SKIP_AUTH) {
+  if (SKIP_SUBGALLERY_AUTH) {
     return await serveMedia(request, params);
   }
 
@@ -205,20 +206,10 @@ export async function GET(
   if (selfUser) {
     isAuthenticated = true;
   } else {
-    // Check szalagavato / bimun cookie
     const cookieStore = await cookies();
-    const szalagavatoCookie = cookieStore.get(SZALAGAVATO_COOKIE_NAME);
-    const bimunCookie = cookieStore.get(BIMUN_COOKIE_NAME);
-    const enmunCookie = cookieStore.get(ENMUN_COOKIE_NAME);
-    if (verifySzalagavatoToken(szalagavatoCookie?.value || "")) {
-      isAuthenticated = true;
-    }
-    if (verifyBimunToken(bimunCookie?.value || "")) {
-      isAuthenticated = true;
-    }
-    if (verifyEnmunToken(enmunCookie?.value || "")) {
-      isAuthenticated = true;
-    }
+    isAuthenticated = Boolean(
+      getAuthenticatedSubgallery((name) => cookieStore.get(name)?.value),
+    );
   }
 
   if (!isAuthenticated) {
@@ -310,6 +301,8 @@ async function serveMedia(request: Request, params: Promise<{ id: string }>) {
     );
   }
 
+  const bypassServerCache = await imageHasTag(imageId, DONT_CACHE_TAG);
+
   // === 1. HELYI CACHE ELLENŐRZÉS ===
   if (isCached(imageId, size)) {
     const cachedBuffer = readCachedFile(imageId, size);
@@ -325,7 +318,9 @@ async function serveMedia(request: Request, params: Promise<{ id: string }>) {
   }
 
   // === 2. DRIVE-ON TÁROLT PREVIEW ELLENŐRZÉS ===
-  const previewDriveId = getPreviewDriveId(image, size);
+  const previewDriveId = bypassServerCache
+    ? undefined
+    : getPreviewDriveId(image, size);
   if (previewDriveId) {
     console.log(
       `[media-proxy] Local cache MISS, fetching preview from Drive: ${previewDriveId}`,
@@ -362,9 +357,12 @@ async function serveMedia(request: Request, params: Promise<{ id: string }>) {
   }
 
   // Helyi cache-be mentés
-  writeCacheFile(imageId, size, result.buffer);
+  if (!bypassServerCache) {
+    writeCacheFile(imageId, size, result.buffer);
+  }
 
   // Drive-ra feltöltés (backup)
+
   const uploadedDriveId = await uploadPreviewToDrive(
     result.buffer,
     image.original_file_name ?? `image_${imageId}`,

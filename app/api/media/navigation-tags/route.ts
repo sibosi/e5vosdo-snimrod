@@ -10,11 +10,8 @@ export async function GET(request: NextRequest) {
     }
 
     const searchParams = request.nextUrl.searchParams;
-    const tags = await getMediaNavigationTags(
-      selfUser,
-      searchParams.get("year") || undefined,
-      searchParams.get("event_main") || undefined,
-    );
+    const filterTags: string[] = searchParams.getAll("filterTags") || [];
+    const tags = await getMediaNavigationTags(selfUser, filterTags);
     return NextResponse.json(tags);
   } catch (error: any) {
     console.error("[media/navigation-tags] GET Error:", error);

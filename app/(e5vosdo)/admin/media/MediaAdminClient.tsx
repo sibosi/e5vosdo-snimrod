@@ -44,6 +44,7 @@ interface Stats {
     withoutDatetime: number;
     withSmallPreview: number;
     withLargePreview: number;
+    dontCacheImages: number;
   };
   localCache: {
     smallCount: number;
@@ -469,7 +470,7 @@ export default function MediaAdminClient() {
                   <Divider className="my-4" />
 
                   <h3 className="text-md mb-2 font-semibold">Lokális cache</h3>
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                     <div>
                       <p className="text-sm text-default-500">Kis preview-k</p>
                       <p className="text-xl font-bold">
@@ -486,6 +487,14 @@ export default function MediaAdminClient() {
                       <p className="text-sm text-default-500">Méret</p>
                       <p className="text-xl font-bold">
                         {formatBytes(stats.localCache.totalSizeBytes)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-default-500">
+                        dont-cache (kihagyva)
+                      </p>
+                      <p className="text-xl font-bold">
+                        {stats.database.dontCacheImages}
                       </p>
                     </div>
                   </div>
@@ -556,6 +565,9 @@ export default function MediaAdminClient() {
                         <Chip size="sm" variant="flat" color="secondary">
                           Local: {batchProgress.stats.localCached}
                         </Chip>
+                        <Chip size="sm" variant="flat" color="warning">
+                          dont-cache: {batchProgress.stats.dontCacheImages ?? 0}
+                        </Chip>
                       </div>
                     )}
                   </div>
@@ -578,6 +590,9 @@ export default function MediaAdminClient() {
                       </Chip>
                       <Chip size="sm" variant="flat" color="secondary">
                         Local: {batchProgress.stats.localCached}
+                      </Chip>
+                      <Chip size="sm" variant="flat" color="warning">
+                        dont-cache: {batchProgress.stats.dontCacheImages ?? 0}
                       </Chip>
                     </div>
                   </div>

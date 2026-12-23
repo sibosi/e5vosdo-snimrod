@@ -35,6 +35,19 @@ export async function GET() {
     )) as { count: number }[];
     const withLargePreview = withLargePreviewResult?.count ?? 0;
 
+    const [dontCacheImagesResult] = (await dbreq(
+      `SELECT COUNT(DISTINCT images.id) as count
+       FROM media_images AS images
+       JOIN media_images_to_tags AS relations
+         ON relations.media_image_id = images.id
+       JOIN media_images_tags AS tags
+         ON tags.id = relations.media_image_tag_id
+       WHERE COALESCE(images.media_type, 'image') = 'image'
+         AND LOWER(TRIM(tags.tag_name)) = LOWER(TRIM(?))`,
+      ["dont-cache"],
+    )) as { count: number }[];
+    const dontCacheImages = dontCacheImagesResult?.count ?? 0;
+
     const [withDatetimeResult] = (await dbreq(
       "SELECT COUNT(*) as count FROM media_images WHERE datetime IS NOT NULL AND COALESCE(media_type, 'image') = 'image'",
     )) as { count: number }[];
@@ -52,6 +65,7 @@ export async function GET() {
         withoutDatetime: total - withDatetime,
         withSmallPreview,
         withLargePreview,
+        dontCacheImages,
       },
       localCache: cacheStats,
     });

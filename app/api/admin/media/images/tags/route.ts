@@ -8,6 +8,7 @@ import {
   removeAllTagsFromImage,
   getAllImagesWithTags,
   searchImagesByTags,
+  searchImagesByTagCriteria,
 } from "@/db/mediaTags";
 
 /**
@@ -30,6 +31,15 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const imageId = searchParams.get("imageId");
     const search = searchParams.get("search");
+    const includedTagNames = searchParams
+      .getAll("include")
+      .map((tag) => tag.trim())
+      .filter(Boolean);
+    const excludedTagNames = searchParams
+      .getAll("exclude")
+      .map((tag) => tag.trim())
+      .filter(Boolean);
+    const exactMatch = searchParams.get("exactMatch") === "true";
     const limit = Number.parseInt(searchParams.get("limit") || "20", 10);
     const offset = Number.parseInt(searchParams.get("offset") || "0", 10);
 
@@ -42,15 +52,30 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ tags });
     }
 
+    if (
+      includedTagNames.length > 0 ||
+      excludedTagNames.length > 0 ||
+      exactMatch
+    ) {
+      const images = await searchImagesByTagCriteria(selfUser, {
+        includedTagNames,
+        excludedTagNames,
+        exactMatch,
+      });
+      return NextResponse.json({
+        images,
+        total: images.length,
+        hasMore: false,
+      });
+    }
+
     // Search by tags
     if (search) {
       const tagNames = search
         .split(",")
         .map((t) => t.trim())
         .filter((t) => t.length > 0);
-      const images = await searchImagesByTags(selfUser, {
-        tagNames: tagNames,
-      });
+      const images = await searchImagesByTags(selfUser, tagNames);
       return NextResponse.json({
         images,
         total: images.length,

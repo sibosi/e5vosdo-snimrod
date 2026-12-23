@@ -77,84 +77,79 @@ export async function getAllTags(selfUser: UserType): Promise<MediaTagType[]> {
 
 export async function getMediaNavigationTags(
   selfUser: UserType,
-  yearName?: string,
-  eventMainName?: string,
+  requiredTags: string[],
 ): Promise<MediaTagType[]> {
   gate(selfUser, ["user", "media_view"]);
 
-  if (!yearName) {
+  const uniqueTagNames = [
+    ...new Set(requiredTags.map((tag) => tag.trim()).filter(Boolean)),
+  ];
+
+  if (uniqueTagNames.length === 0) {
     return (await dbreq(
-      `SELECT id, tag_name, tag_type
-       FROM media_images_tags
-       ORDER BY tag_type ASC, id DESC`,
+      `SELECT
+        images_tags.id,
+        images_tags.tag_name,
+        images_tags.tag_type
+      FROM media_images_tags AS images_tags
+      JOIN media_images_to_tags AS images_to_tags
+        ON images_to_tags.media_image_tag_id = images_tags.id
+      JOIN media_images AS images
+        ON images.id = images_to_tags.media_image_id
+      GROUP BY images_tags.id, images_tags.tag_name, images_tags.tag_type
+      ORDER BY MIN(images.id) DESC, images_tags.id ASC;`,
     )) as MediaTagType[];
   }
 
-  if (!eventMainName) {
-    return (await dbreq(
-      `SELECT
-        event_tags.id,
-        event_tags.tag_name,
-        event_tags.tag_type
-      FROM media_images_tags AS event_tags
-      JOIN media_images_to_tags AS event_relation
-        ON event_relation.media_image_tag_id = event_tags.id
-      JOIN media_images AS images
-        ON images.id = event_relation.media_image_id
-      WHERE EXISTS (
-          SELECT 1
-          FROM media_images_to_tags AS year_relation
-          JOIN media_images_tags AS year_tags
-            ON year_tags.id = year_relation.media_image_tag_id
-          WHERE year_relation.media_image_id = event_relation.media_image_id
-            AND year_tags.tag_type = 'year'
-            AND year_tags.tag_name = ?
-        )
-      GROUP BY event_tags.id, event_tags.tag_name, event_tags.tag_type
-      ORDER BY MIN(images.id) DESC, event_tags.id ASC;`,
-      [yearName],
-    )) as MediaTagType[];
-  }
+  const placeholders = uniqueTagNames.map(() => "?").join(",");
 
   return (await dbreq(
     `SELECT
-        event_parts.id,
-        event_parts.tag_name,
-        event_parts.tag_type
-      FROM media_images_tags AS event_parts
-      JOIN media_images_to_tags AS part_relation
-        ON part_relation.media_image_tag_id = event_parts.id
+        images_tags.id,
+        images_tags.tag_name,
+        images_tags.tag_type
+      FROM media_images_tags AS images_tags
+      JOIN media_images_to_tags AS images_to_tags
+        ON images_to_tags.media_image_tag_id = images_tags.id
       JOIN media_images AS images
-        ON images.id = part_relation.media_image_id
+        ON images.id = images_to_tags.media_image_id
       WHERE EXISTS (
           SELECT 1
-          FROM media_images_to_tags AS year_relation
-          JOIN media_images_tags AS year_tags
-            ON year_tags.id = year_relation.media_image_tag_id
-          WHERE year_relation.media_image_id = part_relation.media_image_id
-            AND year_tags.tag_type = 'year'
-            AND year_tags.tag_name = ?
+          FROM media_images_to_tags AS inner_relation
+          JOIN media_images_tags AS required_tags
+            ON required_tags.id = inner_relation.media_image_tag_id
+          WHERE inner_relation.media_image_id = images_to_tags.media_image_id
+            AND required_tags.tag_name IN (${placeholders})
+          GROUP BY inner_relation.media_image_id
+          HAVING COUNT(DISTINCT required_tags.tag_name) = ?
         )
-        AND EXISTS (
-          SELECT 1
-          FROM media_images_to_tags AS event_relation
-          JOIN media_images_tags AS event_tags
-            ON event_tags.id = event_relation.media_image_tag_id
-          WHERE event_relation.media_image_id = part_relation.media_image_id
-            AND event_tags.tag_type = 'event_main'
-            AND event_tags.tag_name = ?
-        )
-      GROUP BY event_parts.id, event_parts.tag_name, event_parts.tag_type
-      ORDER BY MIN(images.id) DESC, event_parts.id ASC;`,
-    [yearName, eventMainName],
+      GROUP BY images_tags.id, images_tags.tag_name, images_tags.tag_type
+      ORDER BY MIN(images.id) DESC, images_tags.id ASC;`,
+    [...uniqueTagNames, uniqueTagNames.length],
   )) as MediaTagType[];
 }
 
-async function getAllEventRelevantTags(
+export async function getAllEventRelevantTags(
   selfUser: UserType,
   eventTag: string,
 ): Promise<MediaTagType[]> {
+  return getAllRelevantTagsForRequiredTags(selfUser, [eventTag]);
+}
+
+export async function getAllRelevantTagsForRequiredTags(
+  selfUser: UserType,
+  requiredTags: string[],
+): Promise<MediaTagType[]> {
   gate(selfUser, ["user", "media_view"]);
+
+  const normalizedTags = Array.from(
+    new Set(
+      requiredTags.map((tag) => tag.trim().toUpperCase()).filter(Boolean),
+    ),
+  );
+  if (normalizedTags.length === 0) return [];
+
+  const placeholders = normalizedTags.map(() => "?").join(",");
 
   return (await dbreq(
     `SELECT relevant_tags.id, relevant_tags.tag_name, relevant_tags.tag_type
@@ -165,18 +160,20 @@ async function getAllEventRelevantTags(
          ON relations.media_image_tag_id = tags.id
        WHERE EXISTS (
          SELECT 1
-         FROM media_images_to_tags bimun_rel
-         JOIN media_images_tags bimun_tag
-           ON bimun_tag.id = bimun_rel.media_image_tag_id
-         WHERE bimun_rel.media_image_id = relations.media_image_id
-           AND UPPER(TRIM(bimun_tag.tag_name)) = UPPER(TRIM(?))
+         FROM media_images_to_tags required_rel
+         JOIN media_images_tags required_tag
+           ON required_tag.id = required_rel.media_image_tag_id
+         WHERE required_rel.media_image_id = relations.media_image_id
+           AND UPPER(TRIM(required_tag.tag_name)) IN (${placeholders})
+         GROUP BY required_rel.media_image_id
+         HAVING COUNT(DISTINCT UPPER(TRIM(required_tag.tag_name))) = ?
        )
-         AND UPPER(TRIM(tags.tag_name)) <> UPPER(TRIM(?))
+         AND UPPER(TRIM(tags.tag_name)) NOT IN (${placeholders})
      ) AS relevant_tags
      ORDER BY
        relevant_tags.tag_type ASC,
        relevant_tags.tag_name ASC`,
-    [eventTag, eventTag],
+    [...normalizedTags, normalizedTags.length, ...normalizedTags],
   )) as MediaTagType[];
 }
 
@@ -280,6 +277,24 @@ export async function getTagsForImage(
     WHERE relatons.media_image_id = ?`,
     [imageId],
   )) as any[];
+}
+
+export async function imageHasTag(
+  imageId: number,
+  tagName: string,
+): Promise<boolean> {
+  const rows = (await dbreq(
+    `SELECT 1
+     FROM media_images_to_tags relations
+     JOIN media_images_tags tags
+       ON tags.id = relations.media_image_tag_id
+     WHERE relations.media_image_id = ?
+       AND LOWER(TRIM(tags.tag_name)) = LOWER(TRIM(?))
+     LIMIT 1`,
+    [imageId, tagName],
+  )) as Array<{ 1: number }>;
+
+  return rows.length > 0;
 }
 
 /**
@@ -456,102 +471,20 @@ async function batchFetchTagsForImages(
 
 /**
  * Search images by tags (user access)
- * @param options.tagNames - Filter tags
- * All supplied tags must match.
- * @param options.requiredTag - Tag that must be present on all results (always AND)
+ * Every supplied filter tag must match.
  */
 export async function searchImagesByTags(
   selfUser: UserType,
-  options: {
-    tagNames: string[];
-    requiredTag?: string | null;
-  },
+  filterTags: string[],
 ): Promise<MediaImageWithTags[]> {
   gate(selfUser, ["user", "media_view"]);
 
-  const { tagNames, requiredTag } = options;
-  // Cache ellenőrzés: Szalagavató tag, üres tagNames.
-  if (requiredTag === "Szalagavató" && tagNames.length === 0) {
-    const now = Date.now();
-    if (szalagavatoCache && szalagavatoCache.expires > now) {
-      return szalagavatoCache.value;
-    }
-  }
+  const uniqueFilterTags = [
+    ...new Set(filterTags.map((tag) => tag.trim()).filter(Boolean)),
+  ];
+  if (uniqueFilterTags.length === 0) return [];
 
-  // Ha nincs se requiredTag se filterTags, üres eredmény
-  if (!requiredTag && tagNames.length === 0) {
-    return [];
-  }
-
-  // Ha csak requiredTag van, azt keressük
-  if (requiredTag && tagNames.length === 0) {
-    const query = `
-      SELECT DISTINCT images.*
-      FROM media_images images
-      JOIN media_images_to_tags relations ON images.id = relations.media_image_id
-      JOIN media_images_tags tags ON relations.media_image_tag_id = tags.id
-      WHERE tags.tag_name = ?
-      ORDER BY images.id DESC
-    `;
-    const images = (await dbreq(query, [requiredTag])) as any[];
-    const result = await batchFetchTagsForImages(images);
-
-    // Cache frissítése Szalagavató tag esetén
-    if (requiredTag === "Szalagavató") {
-      szalagavatoCache = {
-        value: result,
-        expires: Date.now() + SZALAGAVATO_CACHE_TTL,
-      };
-    }
-
-    return result;
-  }
-
-  // Ha van requiredTag és filterTags is
-  if (requiredTag && tagNames.length > 0) {
-    // Először lekérjük a requiredTag-gel rendelkező képeket
-    // Aztán szűrjük a filterTags alapján
-    const requiredQuery = `
-      SELECT DISTINCT images.id
-      FROM media_images images
-      JOIN media_images_to_tags relations ON images.id = relations.media_image_id
-      JOIN media_images_tags tags ON relations.media_image_tag_id = tags.id
-      WHERE tags.tag_name = ?
-    `;
-    const requiredImages = (await dbreq(requiredQuery, [requiredTag])) as {
-      id: number;
-    }[];
-
-    if (requiredImages.length === 0) {
-      return [];
-    }
-
-    const requiredIds = requiredImages.map((img) => img.id);
-    const idPlaceholders = requiredIds.map(() => "?").join(",");
-    const tagPlaceholders = tagNames.map(() => "?").join(",");
-
-    let query: string;
-    let params: (string | number)[];
-
-    query = `
-      SELECT DISTINCT images.*
-      FROM media_images images
-      JOIN media_images_to_tags relations ON images.id = relations.media_image_id
-      JOIN media_images_tags tags ON relations.media_image_tag_id = tags.id
-      WHERE images.id IN (${idPlaceholders})
-        AND tags.tag_name IN (${tagPlaceholders})
-      GROUP BY images.id
-      HAVING COUNT(DISTINCT tags.tag_name) = ?
-      ORDER BY images.id DESC
-    `;
-    params = [...requiredIds, ...tagNames, tagNames.length];
-
-    const images = (await dbreq(query, params)) as any[];
-    return await batchFetchTagsForImages(images);
-  }
-
-  // Ha csak filterTags van (eredeti logika)
-  const placeholders = tagNames.map(() => "?").join(",");
+  const placeholders = uniqueFilterTags.map(() => "?").join(",");
 
   const query = `
     SELECT DISTINCT images.*
@@ -564,10 +497,87 @@ export async function searchImagesByTags(
     ORDER BY images.id DESC
   `;
 
-  const images = (await dbreq(query, [...tagNames, tagNames.length])) as any[];
+  const images = (await dbreq(query, [
+    ...uniqueFilterTags,
+    uniqueFilterTags.length,
+  ])) as any[];
+  return batchFetchTagsForImages(images);
+}
 
-  // Batch fetch tags for all images
-  return await batchFetchTagsForImages(images);
+export async function searchImagesByTagCriteria(
+  selfUser: UserType,
+  options: {
+    includedTagNames: string[];
+    excludedTagNames: string[];
+    exactMatch?: boolean;
+  },
+): Promise<MediaImageWithTags[]> {
+  gate(selfUser, ["admin", "media_admin"]);
+
+  const includedTagNames = [...new Set(options.includedTagNames)];
+  const excludedTagNames = [...new Set(options.excludedTagNames)];
+  const conditions: string[] = [];
+  const params: (string | number)[] = [];
+
+  if (includedTagNames.length > 0) {
+    const placeholders = includedTagNames.map(() => "?").join(",");
+    conditions.push(`(
+      SELECT COUNT(DISTINCT included_tags.tag_name)
+      FROM media_images_to_tags included_relations
+      JOIN media_images_tags included_tags
+        ON included_tags.id = included_relations.media_image_tag_id
+      WHERE included_relations.media_image_id = images.id
+        AND included_tags.tag_name IN (${placeholders})
+    ) = ?`);
+    params.push(...includedTagNames, includedTagNames.length);
+  }
+
+  if (excludedTagNames.length > 0) {
+    const placeholders = excludedTagNames.map(() => "?").join(",");
+    conditions.push(`NOT EXISTS (
+      SELECT 1
+      FROM media_images_to_tags excluded_relations
+      JOIN media_images_tags excluded_tags
+        ON excluded_tags.id = excluded_relations.media_image_tag_id
+      WHERE excluded_relations.media_image_id = images.id
+        AND excluded_tags.tag_name IN (${placeholders})
+    )`);
+    params.push(...excludedTagNames);
+  }
+
+  if (options.exactMatch) {
+    if (includedTagNames.length > 0) {
+      const placeholders = includedTagNames.map(() => "?").join(",");
+      conditions.push(`NOT EXISTS (
+        SELECT 1
+        FROM media_images_to_tags exact_relations
+        JOIN media_images_tags exact_tags
+          ON exact_tags.id = exact_relations.media_image_tag_id
+        WHERE exact_relations.media_image_id = images.id
+          AND exact_tags.tag_name NOT IN (${placeholders})
+      )`);
+      params.push(...includedTagNames);
+    } else {
+      conditions.push(`NOT EXISTS (
+        SELECT 1
+        FROM media_images_to_tags exact_relations
+        WHERE exact_relations.media_image_id = images.id
+      )`);
+    }
+  }
+
+  if (conditions.length === 0) {
+    return [];
+  }
+
+  const query = `
+    SELECT images.*
+    FROM media_images images
+    WHERE ${conditions.join(" AND ")}
+    ORDER BY images.id DESC
+  `;
+  const images = (await dbreq(query, params)) as any[];
+  return batchFetchTagsForImages(images);
 }
 
 /**

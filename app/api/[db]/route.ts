@@ -8,94 +8,46 @@ import {
   getAuth,
   UserType,
 } from "@/db/dbreq";
-import {
-  SZALAGAVATO_COOKIE_NAME,
-  verifySzalagavatoToken,
-} from "@/lib/szalagavatoAuth";
-import { BIMUN_COOKIE_NAME, verifyBimunToken } from "@/lib/bimunAuth";
-import { ENMUN_COOKIE_NAME, verifyEnmunToken } from "@/lib/enmunAuth";
+import { getAuthenticatedSubgallery } from "@/lib/subgalleryAuth";
+import { getSubgallery } from "@/config/subgalleries";
 
-const BIMUN_SKIP_AUTH = process.env.BIMUN_SKIP_AUTH === "true";
+const BIMUN_SKIP_AUTH =
+  process.env[getSubgallery("bimun")?.skipAuthEnv ?? "BIMUN_SKIP_AUTH"] ===
+  "true";
 
 type Params = {
   db: string;
 };
 
-// Fake user for szalagavato authenticated guests
-const SZALAGAVATO_GUEST_USER: UserType = {
-  name: "Szalagavató Vendég",
-  full_name: "Szalagavató Vendég",
-  username: "szalagavato_guest",
-  nickname: "Szalagavató Vendég",
-  email: "szalagavato@guest",
-  image: "",
-  last_login: "",
-  permissions: ["media_view"],
-  EJG_code: null,
-  OM: null,
-  OM5: null,
-  food_menu: "",
-  coming_year: 0,
-  class_character: "",
-  order_number: 0,
-  tickets: [],
-  push_permission: false,
-  push_about_games: false,
-  push_about_timetable: false,
-  push_about_chatwall: false,
-  is_verified: false,
-  analytics_id: null,
-};
-
-const BIMUN_GUEST_USER: UserType = {
-  name: "BIMUN Vendég",
-  full_name: "BIMUN Vendég",
-  username: "bimun_guest",
-  nickname: "BIMUN Vendég",
-  email: "bimun@guest",
-  image: "",
-  last_login: "",
-  permissions: ["media_view"],
-  EJG_code: null,
-  OM: null,
-  OM5: null,
-  food_menu: "",
-  coming_year: 0,
-  class_character: "",
-  order_number: 0,
-  tickets: [],
-  push_permission: false,
-  push_about_games: false,
-  push_about_timetable: false,
-  push_about_chatwall: false,
-  is_verified: false,
-  analytics_id: null,
-};
-
-const ENMUN_GUEST_USER: UserType = {
-  name: "ENMUN Vendég",
-  full_name: "ENMUN Vendég",
-  username: "enmun_guest",
-  nickname: "ENMUN Vendég",
-  email: "enmun@guest",
-  image: "",
-  last_login: "",
-  permissions: ["media_view"],
-  EJG_code: null,
-  OM: null,
-  OM5: null,
-  food_menu: "",
-  coming_year: 0,
-  class_character: "",
-  order_number: 0,
-  tickets: [],
-  push_permission: false,
-  push_about_games: false,
-  push_about_timetable: false,
-  push_about_chatwall: false,
-  is_verified: false,
-  analytics_id: null,
-};
+function makeSubgalleryGuestUser(
+  gallery: NonNullable<ReturnType<typeof getSubgallery>>,
+): UserType {
+  const guestName = `${gallery.title} Vendég`;
+  return {
+    name: guestName,
+    full_name: guestName,
+    username: `${gallery.slug}_guest`,
+    nickname: guestName,
+    email: `${gallery.slug}@guest`,
+    image: "",
+    last_login: "",
+    permissions: ["media_view"],
+    EJG_code: null,
+    OM: null,
+    OM5: null,
+    food_menu: "",
+    coming_year: 0,
+    class_character: "",
+    order_number: 0,
+    tickets: [],
+    push_permission: false,
+    push_about_games: false,
+    push_about_timetable: false,
+    push_about_chatwall: false,
+    is_verified: false,
+    analytics_id: null,
+  };
+}
 
 const modules = {
   autobackup: import("@/db/autobackup"),
@@ -115,24 +67,16 @@ export const GET = async (
   let selfUser = await getAuth();
 
   if (!selfUser && BIMUN_SKIP_AUTH) {
-    selfUser = BIMUN_GUEST_USER as any;
+    const bimunGallery = getSubgallery("bimun");
+    if (bimunGallery) selfUser = makeSubgalleryGuestUser(bimunGallery);
   }
 
-  // Check for szalagavato cookie auth if not logged in
   if (!selfUser) {
     const cookieStore = await cookies();
-    const szalagavatoCookie = cookieStore.get(SZALAGAVATO_COOKIE_NAME);
-    const bimunCookie = cookieStore.get(BIMUN_COOKIE_NAME);
-    const enmunCookie = cookieStore.get(ENMUN_COOKIE_NAME);
-    if (verifySzalagavatoToken(szalagavatoCookie?.value || "")) {
-      selfUser = SZALAGAVATO_GUEST_USER as any;
-    }
-    if (verifyBimunToken(bimunCookie?.value || "")) {
-      selfUser = BIMUN_GUEST_USER as any;
-    }
-    if (verifyEnmunToken(enmunCookie?.value || "")) {
-      selfUser = ENMUN_GUEST_USER as any;
-    }
+    const gallery = getAuthenticatedSubgallery(
+      (name) => cookieStore.get(name)?.value,
+    );
+    if (gallery) selfUser = makeSubgalleryGuestUser(gallery);
   }
 
   const requestedModule = request.headers.get("module") ?? "";

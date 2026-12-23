@@ -2,6 +2,14 @@
 
 import { MediaImageType } from "@/db/mediaPhotos";
 import { MediaTagType } from "@/db/mediaTags";
+import {
+  faCompress,
+  faDownload,
+  faExpand,
+  faSpinner,
+  faXmark,
+} from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import React, {
   useCallback,
   useEffect,
@@ -167,6 +175,7 @@ const LazyMedia = ({
     <button
       type="button"
       ref={containerRef}
+      id={`media-thumbnail-${media.id}`}
       style={{ width, height, backgroundColor: bgColor ?? "gray" }}
       className="relative block cursor-pointer overflow-hidden border-0 p-0 text-left align-top"
       onClick={onClick}
@@ -178,11 +187,10 @@ const LazyMedia = ({
 };
 
 export interface PhotoGridProps {
-  requiredTag?: string;
   filterTags?: string[];
 }
 
-const PhotoGrid = ({ requiredTag, filterTags = [] }: PhotoGridProps) => {
+const PhotoGrid = ({ filterTags = [] }: PhotoGridProps) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>("");
   const [imageFiles, setImageFiles] = useState<MediaImageType[]>();
@@ -207,10 +215,7 @@ const PhotoGrid = ({ requiredTag, filterTags = [] }: PhotoGridProps) => {
   function loadImages() {
     setLoading(true);
 
-    // Ha van requiredTag vagy filterTags
-    const hasFilters = requiredTag || filterTags.length > 0;
-
-    if (hasFilters) {
+    if (filterTags.length > 0) {
       // Készítsük el a kérést a szerver felé
       // A megadott tagek és a requiredTag is kötelező szűrők.
       // Az options objektum egyetlen paraméterként kerül átadásra
@@ -221,10 +226,7 @@ const PhotoGrid = ({ requiredTag, filterTags = [] }: PhotoGridProps) => {
           module: "mediaTags",
         },
         body: JSON.stringify({
-          options: {
-            tagNames: filterTags,
-            requiredTag: requiredTag || null,
-          },
+          filterTags: filterTags,
         }),
       })
         .then((res) => res.json())
@@ -272,7 +274,7 @@ const PhotoGrid = ({ requiredTag, filterTags = [] }: PhotoGridProps) => {
 
   useEffect(() => {
     loadImages();
-  }, [requiredTag, filterTags.join(",")]);
+  }, [filterTags.join(",")]);
 
   const handleNextImage = useCallback(() => {
     if (!selected || !imageFiles) return;
@@ -391,11 +393,22 @@ const PhotoGrid = ({ requiredTag, filterTags = [] }: PhotoGridProps) => {
 
   useEffect(() => {
     if (!selected) return;
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeModal();
       if (e.key === "ArrowRight") handleNextImage();
       if (e.key === "ArrowLeft") handlePreviousImage();
     };
+    // scroll to / focus on the right image in the background when modal is open and user presses arrow keys
+
+    const thumbnailElement = document.getElementById(
+      `media-thumbnail-${selected.id}`,
+    );
+    if (thumbnailElement) {
+      thumbnailElement.scrollIntoView({ behavior: "smooth", block: "center" });
+      thumbnailElement.focus();
+    }
+
     globalThis.addEventListener("keydown", onKey);
     return () => globalThis.removeEventListener("keydown", onKey);
   }, [selected, closeModal, handleNextImage, handlePreviousImage]);
@@ -444,7 +457,6 @@ const PhotoGrid = ({ requiredTag, filterTags = [] }: PhotoGridProps) => {
 
   return (
     <div>
-
       {imageFiles === undefined && (
         <div className="p-8 text-center">
           <p>Loading images...</p>
@@ -733,27 +745,40 @@ const MediaModal = ({
         <div className="absolute right-4 top-4 z-20 flex gap-2">
           {isImage && (
             <button
-              className="rounded-sm bg-selfprimary-600 px-3 py-2 text-sm text-foreground-50 disabled:cursor-not-allowed disabled:opacity-50"
+              type="button"
+              aria-label={downloading ? "Downloading" : "Download"}
+              title={downloading ? "Downloading" : "Download"}
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-selfprimary-600 text-foreground-50 hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
               onClick={(e) => {
                 e.stopPropagation();
                 void handleDownload();
               }}
               disabled={downloading}
             >
-              {downloading ? "Downloading..." : "Download"}
+              <FontAwesomeIcon
+                icon={downloading ? faSpinner : faDownload}
+                spin={downloading}
+                aria-hidden="true"
+              />
             </button>
           )}
           <button
-            className="rounded-sm bg-selfprimary-600 px-3 py-2 text-sm text-foreground-50"
-            onClick={() => setIsFullscreen(true)}
+            type="button"
+            aria-label="Exit fullscreen"
+            title="Exit fullscreen"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-selfprimary-600 text-foreground-50 hover:opacity-80"
+            onClick={() => setIsFullscreen(false)}
           >
-            Fullscreen
+            <FontAwesomeIcon icon={faCompress} aria-hidden="true" />
           </button>
           <button
-            className="rounded-sm bg-selfsecondary-600 px-3 py-2 text-sm text-foreground-50"
+            type="button"
+            aria-label="Exit"
+            title="Exit"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-selfsecondary-600 text-foreground-50 hover:opacity-80"
             onClick={onClose}
           >
-            Exit
+            <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
           </button>
         </div>
 
@@ -787,24 +812,37 @@ const MediaModal = ({
           <div className="flex gap-2">
             {isImage && (
               <button
-                className="rounded-sm bg-selfprimary-500 px-3 py-2 text-sm text-foreground-50 disabled:cursor-not-allowed disabled:opacity-50"
+                type="button"
+                aria-label={downloading ? "Downloading" : "Download"}
+                title={downloading ? "Downloading" : "Download"}
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-selfprimary-500 text-foreground-50 hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={handleDownload}
                 disabled={downloading}
               >
-                {downloading ? "Downloading..." : "Download"}
+                <FontAwesomeIcon
+                  icon={downloading ? faSpinner : faDownload}
+                  spin={downloading}
+                  aria-hidden="true"
+                />
               </button>
             )}
             <button
-              className="rounded-sm bg-selfprimary-500 px-3 py-2 text-sm text-foreground-50"
+              type="button"
+              aria-label="Fullscreen"
+              title="Fullscreen"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-selfprimary-500 text-foreground-50 hover:opacity-80"
               onClick={() => setIsFullscreen(true)}
             >
-              Fullscreen
+              <FontAwesomeIcon icon={faExpand} aria-hidden="true" />
             </button>
             <button
-              className="rounded-sm bg-selfsecondary-600 px-3 py-2 text-sm text-foreground-50"
+              type="button"
+              aria-label="Close"
+              title="Close"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-selfsecondary-600 text-foreground-50 hover:opacity-80"
               onClick={onClose}
             >
-              Close
+              <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
             </button>
           </div>
         </div>

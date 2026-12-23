@@ -18,6 +18,8 @@ import DesktopMenu from "@/components/home/desktopMenu";
 import Analytics from "@/components/analytics/Analytics";
 import FontAwesomeConfig from "@/components/FontAwesomeConfig";
 
+const IS_MAINTENANCE_MODE = process.env.IS_MAINTENANCE_MODE === "true";
+
 export default async function MainLayout({
   children,
   logLogin,
@@ -83,7 +85,10 @@ export default async function MainLayout({
               className={`container mx-auto max-w-full grow bg-selfprimary-bg ${needSidebar ? "px-3 pt-4" : ""}`}
             >
               <OnCSSBug />
-              <MaintenanceGate selfUser={selfUser} isActive={false}>
+              <MaintenanceGate
+                selfUser={selfUser}
+                isActive={IS_MAINTENANCE_MODE}
+              >
                 <div className="flex justify-start gap-3">
                   {needSidebar ? <DesktopMenu selfUser={selfUser} /> : null}
                   <div className="w-full max-w-7xl md:mx-auto">{children}</div>

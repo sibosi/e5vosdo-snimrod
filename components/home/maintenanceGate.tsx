@@ -1,6 +1,6 @@
 import { PossibleUserType } from "@/db/dbreq";
 import React from "react";
-import { gate } from "@/db/permissions";
+import { hasPermission } from "@/db/permissions";
 import MaintenancePage from "./maintenancePage";
 
 const MaintenanceGate = ({
@@ -14,7 +14,10 @@ const MaintenanceGate = ({
 }) => {
   if (!isActive) return children;
 
-  if (!selfUser || !gate(selfUser, "tester", "boolean"))
+  if (
+    !selfUser ||
+    !hasPermission(selfUser, ["admin", "media_admin", "e5media", "media_view"])
+  )
     return <MaintenancePage selfUser={selfUser} />;
 
   return children;

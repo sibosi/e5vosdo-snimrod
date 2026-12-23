@@ -32,6 +32,7 @@ import { processInParallel } from "@/lib/parallelProcessor";
 const ORIGINAL_MEDIA_FOLDER_ID =
   process.env.NEXT_PUBLIC_ORIGINAL_MEDIA_FOLDER_ID;
 const PREVIEW_FOLDER_ID = process.env.NEXT_PUBLIC_MEDIA_FOLDER_ID;
+const DONT_CACHE_TAG = "dont-cache";
 
 const PREVIEW_CONFIG = {
   small: { height: 200, quality: 75 },
@@ -159,7 +160,7 @@ export async function POST(req: Request) {
     };
 
     // Aszinkron indítás
-    (async () => {
+    void (async () => {
       if (
         !startOperation("batch", {
           syncNew: options.syncNew,
@@ -176,6 +177,7 @@ export async function POST(req: Request) {
       incrementStat("colorsGenerated", 0);
       incrementStat("driveCached", 0);
       incrementStat("localCached", 0);
+      incrementStat("dontCacheImages", 0);
 
       try {
         const drive = getDriveClient();
@@ -243,9 +245,18 @@ export async function POST(req: Request) {
         // 2. Meglévő képek, amiknek hiányzik valami
         const existingImages = (await dbreq(
           `SELECT id, original_drive_id, original_file_name, color,
-                  small_preview_drive_id, large_preview_drive_id
+                  small_preview_drive_id, large_preview_drive_id,
+                  CASE WHEN EXISTS (
+                    SELECT 1
+                    FROM media_images_to_tags AS relations
+                    JOIN media_images_tags AS tags
+                      ON tags.id = relations.media_image_tag_id
+                    WHERE relations.media_image_id = media_images.id
+                      AND LOWER(TRIM(tags.tag_name)) = LOWER(TRIM(?))
+                  ) THEN 1 ELSE 0 END AS hasDontCacheTag
            FROM media_images
            WHERE COALESCE(media_type, 'image') = 'image'`,
+          [DONT_CACHE_TAG],
         )) as {
           id: number;
           original_drive_id: string;
@@ -253,7 +264,13 @@ export async function POST(req: Request) {
           color: string | null;
           small_preview_drive_id: string | null;
           large_preview_drive_id: string | null;
+          hasDontCacheTag: number;
         }[];
+
+        const dontCacheImageCount = existingImages.filter(
+          (img) => img.hasDontCacheTag === 1,
+        ).length;
+        incrementStat("dontCacheImages", dontCacheImageCount);
 
         for (const img of existingImages) {
           const needsColor = options.generateColors && !img.color;
@@ -267,10 +284,12 @@ export async function POST(req: Request) {
             !img.large_preview_drive_id;
           const needsSmallLocalCache =
             options.localCache &&
+            img.hasDontCacheTag !== 1 &&
             options.sizes.includes("small") &&
             !isCached(img.id, "small");
           const needsLargeLocalCache =
             options.localCache &&
+            img.hasDontCacheTag !== 1 &&
             options.sizes.includes("large") &&
             !isCached(img.id, "large");
 

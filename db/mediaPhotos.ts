@@ -46,6 +46,43 @@ export async function getImages(
   return (await dbreq(query, params)) as MediaImageType[];
 }
 
+export async function getStarredMediaImageIds(
+  selfUser: UserType,
+): Promise<number[]> {
+  gate(selfUser, "user");
+  const rows = (await dbreq(
+    "SELECT media_image_id FROM media_image_stars WHERE user_email = ?",
+    [selfUser.email],
+  )) as { media_image_id: number }[];
+  return rows.map((row) => row.media_image_id);
+}
+
+export async function setMediaImageStar(
+  selfUser: UserType,
+  imageId: number,
+  starred: boolean,
+): Promise<boolean | null> {
+  gate(selfUser, "user");
+  const images = (await dbreq("SELECT id FROM media_images WHERE id = ?", [
+    imageId,
+  ])) as { id: number }[];
+  if (images.length === 0) return null;
+
+  if (starred) {
+    await dbreq(
+      "INSERT IGNORE INTO media_image_stars (user_email, media_image_id) VALUES (?, ?)",
+      [selfUser.email, imageId],
+    );
+  } else {
+    await dbreq(
+      "DELETE FROM media_image_stars WHERE user_email = ? AND media_image_id = ?",
+      [selfUser.email, imageId],
+    );
+  }
+
+  return starred;
+}
+
 /**
  * Lekér egy képet ID alapján (belső használatra, auth nélkül).
  */

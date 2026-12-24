@@ -44,6 +44,15 @@ CREATE TABLE
     );
 
 CREATE TABLE
+    IF NOT EXISTS media_image_stars (
+        user_email VARCHAR(255) CHARACTER SET utf8 NOT NULL,
+        media_image_id INT NOT NULL,
+        PRIMARY KEY (user_email, media_image_id),
+        FOREIGN KEY (user_email) REFERENCES users (email) ON DELETE CASCADE,
+        FOREIGN KEY (media_image_id) REFERENCES media_images (id) ON DELETE CASCADE
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8;
+
+CREATE TABLE
     IF NOT EXISTS media_images_pinned_tags (
         id INT AUTO_INCREMENT PRIMARY KEY,
         tag_id INT NOT NULL,

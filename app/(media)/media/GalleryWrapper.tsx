@@ -2,6 +2,8 @@
 
 import { MediaTagType } from "@/db/mediaTags";
 import PasswordGate from "@/components/PasswordGate";
+import { faStar } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 
@@ -75,6 +77,98 @@ const GalleryWrapper = ({
   const [searchQuery, setSearchQuery] = useState("");
   const [allAvailableTags, setAllAvailableTags] = useState<MediaTagType[]>([]);
   const [isTagMenuOpen, setIsTagMenuOpen] = useState(false);
+  const [starredImageIds, setStarredImageIds] = useState<number[]>();
+  const [pendingStarIds, setPendingStarIds] = useState<Set<number>>(new Set());
+  const [showStarredOnly, setShowStarredOnly] = useState(false);
+  const [starError, setStarError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function fetchStarredImages() {
+      try {
+        const response = await fetch("/api/media/stars");
+        if (response.status === 401 || response.status === 403) return;
+        if (!response.ok) {
+          throw new Error(`Star lookup failed with status ${response.status}`);
+        }
+
+        const data: unknown = await response.json();
+        if (
+          typeof data !== "object" ||
+          data === null ||
+          !("imageIds" in data) ||
+          !Array.isArray(data.imageIds) ||
+          !data.imageIds.every(
+            (imageId: unknown) =>
+              typeof imageId === "number" && Number.isSafeInteger(imageId),
+          )
+        ) {
+          throw new Error("Invalid response from starred images");
+        }
+
+        if (!cancelled) setStarredImageIds(data.imageIds);
+      } catch (error) {
+        if (cancelled) return;
+        console.error("Error fetching starred images:", error);
+        setStarError(
+          language === "hu"
+            ? "A csillagozott képek betöltése nem sikerült."
+            : "Failed to load starred images.",
+        );
+      }
+    }
+
+    void fetchStarredImages();
+    return () => {
+      cancelled = true;
+    };
+  }, [language]);
+
+  const toggleStar = async (imageId: number, starred: boolean) => {
+    setPendingStarIds((previous) => new Set(previous).add(imageId));
+    setStarError("");
+    try {
+      const response = await fetch("/api/media/stars", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageId, starred }),
+      });
+      if (!response.ok) {
+        throw new Error(`Star update failed with status ${response.status}`);
+      }
+
+      const data: unknown = await response.json();
+      if (
+        typeof data !== "object" ||
+        data === null ||
+        !("starred" in data) ||
+        data.starred !== starred
+      ) {
+        throw new Error("Invalid response from star update");
+      }
+
+      setStarredImageIds((previous) => {
+        const ids = previous ?? [];
+        return starred
+          ? [...new Set([...ids, imageId])]
+          : ids.filter((id) => id !== imageId);
+      });
+    } catch (error) {
+      console.error("Error updating image star:", error);
+      setStarError(
+        language === "hu"
+          ? "A csillagozás sikertelen."
+          : "Failed to star image.",
+      );
+    } finally {
+      setPendingStarIds((previous) => {
+        const next = new Set(previous);
+        next.delete(imageId);
+        return next;
+      });
+    }
+  };
 
   // fetch navigation-tags
   useEffect(() => {
@@ -253,6 +347,22 @@ const GalleryWrapper = ({
             </span>
           ))}
 
+          {starredImageIds !== undefined && (
+            <button
+              type="button"
+              aria-pressed={showStarredOnly}
+              onClick={() => setShowStarredOnly((previous) => !previous)}
+              className={`flex items-center gap-2 rounded-full px-3 py-1 text-sm transition ${
+                showStarredOnly
+                  ? "bg-yellow-400 text-yellow-950"
+                  : "bg-yellow-100 text-yellow-800 hover:bg-yellow-200"
+              }`}
+            >
+              <FontAwesomeIcon icon={faStar} aria-hidden="true" />
+              {language === "hu" ? "Csillagozott" : "Starred"}
+            </button>
+          )}
+
           {selectedTags.length > 0 && (
             <button
               onClick={clearAllTags}
@@ -262,6 +372,10 @@ const GalleryWrapper = ({
             </button>
           )}
         </div>
+
+        {starError && (
+          <p className="mt-2 text-sm text-danger-600">{starError}</p>
+        )}
 
         {isTagMenuOpen && (
           <div className="mt-2 rounded-lg border border-selfprimary-50 bg-selfprimary-bg p-4 shadow-lg">
@@ -316,7 +430,14 @@ const GalleryWrapper = ({
       </div>
 
       {!testing ? (
-        <PhotoGrid filterTags={filterTags} />
+        <PhotoGrid
+          filterTags={filterTags}
+          starredImageIds={starredImageIds}
+          pendingStarIds={pendingStarIds}
+          showStarredOnly={showStarredOnly}
+          onToggleStar={toggleStar}
+          language={language}
+        />
       ) : (
         <div className="p-4">Testing mode</div>
       )}

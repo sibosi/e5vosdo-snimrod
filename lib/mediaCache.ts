@@ -82,6 +82,31 @@ export function deleteAllCacheForImage(imageId: number): void {
   deleteCacheFile(imageId, "large");
 }
 
+export function clearAllCacheFiles(): {
+  deletedCount: number;
+  totalSizeBytes: number;
+} {
+  ensureCacheDirs();
+
+  let deletedCount = 0;
+  let totalSizeBytes = 0;
+
+  for (const dir of [SMALL_PREVIEW_DIR, LARGE_PREVIEW_DIR]) {
+    const files = fs.readdirSync(dir).filter((file) => file.endsWith(".webp"));
+    for (const file of files) {
+      const filePath = path.join(dir, file);
+      const stat = fs.statSync(filePath);
+      if (!stat.isFile()) continue;
+
+      fs.unlinkSync(filePath);
+      deletedCount++;
+      totalSizeBytes += stat.size;
+    }
+  }
+
+  return { deletedCount, totalSizeBytes };
+}
+
 /**
  * Visszaadja a cache könyvtár statisztikáit.
  */

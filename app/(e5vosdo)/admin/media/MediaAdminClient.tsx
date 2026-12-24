@@ -178,6 +178,10 @@ export default function MediaAdminClient() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [cacheClearMessage, setCacheClearMessage] = useState<string | null>(
+    null,
+  );
+  const [isClearingCache, setIsClearingCache] = useState(false);
 
   // Tags for ImageTagger
   const [tags, setTags] = useState<TagStats[]>([]);
@@ -359,6 +363,39 @@ export default function MediaAdminClient() {
     }
   };
 
+  const clearMediaCache = async () => {
+    if (!stats) return;
+
+    const fileCount =
+      stats.localCache.smallCount + stats.localCache.largeCount;
+    const size = stats.localCache.totalSizeBytes;
+    const confirmed = window.confirm(
+      `Biztosan törlöd az összes helyi média cache-t?\n\nFájlok: ${fileCount}\nTárhely: ${formatBytes(size)}`,
+    );
+    if (!confirmed) return;
+
+    setIsClearingCache(true);
+    setCacheClearMessage(null);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/admin/media/cache-clear", {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "A cache törlése nem sikerült");
+
+      setCacheClearMessage(
+        `Törölve: ${data.deletedCount} fájl, ${formatBytes(data.totalSizeBytes)}.`,
+      );
+      await fetchStats();
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setIsClearingCache(false);
+    }
+  };
+
   const startBatch = async (options: {
     syncNew: boolean;
     generateColors: boolean;
@@ -379,6 +416,10 @@ export default function MediaAdminClient() {
       setError(err.message);
     }
   };
+
+  const localCacheFileCount = stats
+    ? stats.localCache.smallCount + stats.localCache.largeCount
+    : 0;
 
   if (loading) {
     return (
@@ -508,6 +549,26 @@ export default function MediaAdminClient() {
                   >
                     Frissítés
                   </Button>
+                  <Button
+                    color="danger"
+                    variant="flat"
+                    size="sm"
+                    className="ml-2 mt-4"
+                    onPress={clearMediaCache}
+                    isDisabled={
+                      isClearingCache ||
+                      progress?.running ||
+                      localCacheFileCount === 0
+                    }
+                    isLoading={isClearingCache}
+                  >
+                    Összes média cache törlése
+                  </Button>
+                  {cacheClearMessage && (
+                    <p className="mt-2 text-sm text-success">
+                      {cacheClearMessage}
+                    </p>
+                  )}
                 </CardBody>
               </Card>
             )}

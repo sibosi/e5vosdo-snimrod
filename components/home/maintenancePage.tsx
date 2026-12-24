@@ -1,23 +1,11 @@
 "use client";
 import { PossibleUserType } from "@/db/dbreq";
-import React from "react";
 import Login from "../LoginForm";
-import { gate } from "@/db/permissions";
+import { hasPermission } from "@/db/permissions";
 import { LogoutButton } from "../LogOut";
 
 const MaintenancePage = ({ selfUser }: { selfUser: PossibleUserType }) => {
-  if (!selfUser) {
-    return (
-      <div className="fixed left-0 top-0 z-0 flex h-full w-full flex-col justify-center bg-background/90 px-5">
-        <h1 className="mb-2 text-center text-3xl font-semibold text-foreground">
-          Az oldal karbantartás alatt van. Kérjük nézz vissza később!
-        </h1>
-        <Login />
-      </div>
-    );
-  }
-
-  if (!gate(selfUser, "tester", "boolean")) {
+  if (hasPermission(selfUser, "user")) {
     return (
       <div className="fixed left-0 top-0 z-0 flex h-full w-full flex-col justify-center bg-background/90 px-5">
         <h1 className="mb-2 text-center text-3xl font-semibold text-foreground">
@@ -29,7 +17,14 @@ const MaintenancePage = ({ selfUser }: { selfUser: PossibleUserType }) => {
     );
   }
 
-  return <></>;
+  return (
+    <div className="fixed left-0 top-0 z-0 flex h-full w-full flex-col justify-center bg-background/90 px-5">
+      <h1 className="mb-2 text-center text-3xl font-semibold text-foreground">
+        Az oldal karbantartás alatt van. Kérjük nézz vissza később!
+      </h1>
+      <Login />
+    </div>
+  );
 };
 
 export default MaintenancePage;

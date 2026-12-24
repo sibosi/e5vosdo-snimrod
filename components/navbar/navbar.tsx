@@ -34,7 +34,7 @@ const NavbarForPhone = ({
     "/me": "Profilom",
     "/est": "E5 Podcast",
     "/admin/page": "Admin",
-    "/e5media": "Média",
+    "/media/szalagavato": "Média", // /e5media
     "/dev": "Admin",
     "/fal": "Fal",
   };

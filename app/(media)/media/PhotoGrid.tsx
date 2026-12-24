@@ -546,9 +546,6 @@ const PhotoGrid = ({
                         starred={starredIds.has(image.id)}
                         pending={pendingStarIds.has(image.id)}
                         language={language}
-                        onClick={() =>
-                          void onToggleStar(image.id, !starredIds.has(image.id))
-                        }
                       />
                     </div>
                   )}
@@ -587,7 +584,7 @@ function MediaStarButton({
   starred: boolean;
   pending: boolean;
   language: "en" | "hu";
-  onClick: () => void;
+  onClick?: () => void;
 }>) {
   const label =
     language === "hu"

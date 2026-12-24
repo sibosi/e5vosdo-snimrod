@@ -5,9 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 export async function GET(request: NextRequest) {
   try {
     const selfUser = await getAuth();
-    if (!selfUser) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    // if (!selfUser) {return NextResponse.json({ error: "Unauthorized" }, { status: 401 });}
 
     const searchParams = request.nextUrl.searchParams;
     const filterTags: string[] = searchParams.getAll("filterTags") || [];

@@ -1,4 +1,4 @@
-import { PossibleUserType } from "./dbreq";
+import { PossibleUserType, UserType } from "./dbreq";
 
 export const PERMISSIONS = [
   "user",
@@ -41,9 +41,11 @@ elsőbbségi_jelentkezés: can sign up for priority-only presentations
 export function hasPermission(
   user: PossibleUserType,
   permission: string | string[],
-) {
+): user is UserType {
   if (!user) return false;
-  if (user.permissions.includes("super_admin")) return true;
+  if (user.permissions.includes("super_admin")) {
+    return true;
+  }
 
   if (typeof permission === "string") {
     if (user.permissions.includes(permission)) return true;

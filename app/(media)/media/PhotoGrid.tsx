@@ -6,6 +6,7 @@ import {
   faCompress,
   faDownload,
   faExpand,
+  faStar,
   faSpinner,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
@@ -188,14 +189,37 @@ const LazyMedia = ({
 
 export interface PhotoGridProps {
   filterTags?: string[];
+  starredImageIds?: number[];
+  pendingStarIds?: Set<number>;
+  showStarredOnly?: boolean;
+  onToggleStar?: (imageId: number, starred: boolean) => Promise<void>;
+  language?: "en" | "hu";
 }
 
-const PhotoGrid = ({ filterTags = [] }: PhotoGridProps) => {
+const PhotoGrid = ({
+  filterTags = [],
+  starredImageIds,
+  pendingStarIds = new Set(),
+  showStarredOnly = false,
+  onToggleStar,
+  language = "hu",
+}: PhotoGridProps) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>("");
   const [imageFiles, setImageFiles] = useState<MediaImageType[]>();
   const [selected, setSelected] = useState<MediaImageType | null>(null);
   const [containerWidth, setContainerWidth] = useState(1200);
+  const starredIds = useMemo(
+    () => new Set(starredImageIds ?? []),
+    [starredImageIds],
+  );
+  const visibleImages = useMemo(
+    () =>
+      (imageFiles ?? []).filter(
+        (image) => !showStarredOnly || starredIds.has(image.id),
+      ),
+    [imageFiles, showStarredOnly, starredIds],
+  );
 
   useEffect(() => {
     const updateWidth = () => {
@@ -277,14 +301,17 @@ const PhotoGrid = ({ filterTags = [] }: PhotoGridProps) => {
   }, [filterTags.join(",")]);
 
   const handleNextImage = useCallback(() => {
-    if (!selected || !imageFiles) return;
+    if (!selected || visibleImages.length === 0) return;
     setSelected(null);
-    const currentIndex = imageFiles.findIndex((img) => img.id === selected.id);
-    const nextIndex = (currentIndex + 1) % imageFiles.length;
-    setSelected(imageFiles[nextIndex]);
+    const currentIndex = visibleImages.findIndex(
+      (img) => img.id === selected.id,
+    );
+    if (currentIndex < 0) return;
+    const nextIndex = (currentIndex + 1) % visibleImages.length;
+    setSelected(visibleImages[nextIndex]);
 
-    const prefetch1 = imageFiles[(nextIndex + 1) % imageFiles.length];
-    const prefetch2 = imageFiles[(nextIndex + 2) % imageFiles.length];
+    const prefetch1 = visibleImages[(nextIndex + 1) % visibleImages.length];
+    const prefetch2 = visibleImages[(nextIndex + 2) % visibleImages.length];
 
     if (prefetch1 && (prefetch1.media_type ?? "image") === "image") {
       void fetch(`/api/media/${prefetch1.id}?size=large`);
@@ -292,20 +319,27 @@ const PhotoGrid = ({ filterTags = [] }: PhotoGridProps) => {
     if (prefetch2 && (prefetch2.media_type ?? "image") === "image") {
       void fetch(`/api/media/${prefetch2.id}?size=large`);
     }
-  }, [selected, imageFiles]);
+  }, [selected, visibleImages]);
 
   const handlePreviousImage = useCallback(() => {
-    if (!selected || !imageFiles) return;
+    if (!selected || visibleImages.length === 0) return;
     setSelected(null);
-    const currentIndex = imageFiles.findIndex((img) => img.id === selected.id);
+    const currentIndex = visibleImages.findIndex(
+      (img) => img.id === selected.id,
+    );
+    if (currentIndex < 0) return;
     const previousIndex =
-      (currentIndex - 1 + imageFiles.length) % imageFiles.length;
-    setSelected(imageFiles[previousIndex]);
+      (currentIndex - 1 + visibleImages.length) % visibleImages.length;
+    setSelected(visibleImages[previousIndex]);
 
     const prefetch1 =
-      imageFiles[(previousIndex - 1 + imageFiles.length) % imageFiles.length];
+      visibleImages[
+        (previousIndex - 1 + visibleImages.length) % visibleImages.length
+      ];
     const prefetch2 =
-      imageFiles[(previousIndex - 2 + imageFiles.length) % imageFiles.length];
+      visibleImages[
+        (previousIndex - 2 + visibleImages.length) % visibleImages.length
+      ];
 
     if (prefetch1 && (prefetch1.media_type ?? "image") === "image") {
       void fetch(`/api/media/${prefetch1.id}?size=large`);
@@ -313,7 +347,7 @@ const PhotoGrid = ({ filterTags = [] }: PhotoGridProps) => {
     if (prefetch2 && (prefetch2.media_type ?? "image") === "image") {
       void fetch(`/api/media/${prefetch2.id}?size=large`);
     }
-  }, [selected, imageFiles]);
+  }, [selected, visibleImages]);
 
   const closeModal = useCallback(() => setSelected(null), []);
 
@@ -388,8 +422,14 @@ const PhotoGrid = ({ filterTags = [] }: PhotoGridProps) => {
 
   const imageRows = useMemo(() => {
     if (!imageFiles) return [];
-    return organizeImagesIntoRows(imageFiles);
-  }, [imageFiles, organizeImagesIntoRows]);
+    return organizeImagesIntoRows(visibleImages);
+  }, [imageFiles, organizeImagesIntoRows, visibleImages]);
+
+  useEffect(() => {
+    if (showStarredOnly && selected && !starredIds.has(selected.id)) {
+      setSelected(null);
+    }
+  }, [selected, showStarredOnly, starredIds]);
 
   useEffect(() => {
     if (!selected) return;
@@ -463,9 +503,15 @@ const PhotoGrid = ({ filterTags = [] }: PhotoGridProps) => {
         </div>
       )}
 
-      {imageFiles?.length === 0 ? (
+      {visibleImages.length === 0 ? (
         <div className="p-8 text-center">
-          <p>No images in the gallery.</p>
+          <p>
+            {showStarredOnly
+              ? language === "hu"
+                ? "Nincsenek csillagozott képek."
+                : "No starred images."
+              : "No images in the gallery."}
+          </p>
           <button
             onClick={() => loadImages()}
             className="mt-4 rounded-sm bg-selfprimary-500 px-4 py-2 text-selfprimary-50"
@@ -478,15 +524,35 @@ const PhotoGrid = ({ filterTags = [] }: PhotoGridProps) => {
           {imageRows.map((row, rowIndex) => (
             <div key={rowIndex} className="flex justify-center gap-2">
               {row.map((image) => (
-                <LazyMedia
+                <div
                   key={image.id}
-                  media={image}
-                  bgColor={image.color}
-                  width={Math.round(image.displayWidth)}
-                  height={Math.round(image.displayHeight)}
-                  size="small"
-                  onClick={() => setSelected(image)}
-                />
+                  className="relative"
+                  style={{
+                    width: Math.round(image.displayWidth),
+                    height: Math.round(image.displayHeight),
+                  }}
+                >
+                  <LazyMedia
+                    media={image}
+                    bgColor={image.color}
+                    width={Math.round(image.displayWidth)}
+                    height={Math.round(image.displayHeight)}
+                    size="small"
+                    onClick={() => setSelected(image)}
+                  />
+                  {starredImageIds !== undefined && starredIds.has(image.id) && onToggleStar && (
+                    <div className="absolute right-2 top-2 z-10">
+                      <MediaStarButton
+                        starred={starredIds.has(image.id)}
+                        pending={pendingStarIds.has(image.id)}
+                        language={language}
+                        onClick={() =>
+                          void onToggleStar(image.id, !starredIds.has(image.id))
+                        }
+                      />
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
           ))}
@@ -502,11 +568,52 @@ const PhotoGrid = ({ filterTags = [] }: PhotoGridProps) => {
           }
           handleNextImage={handleNextImage}
           handlePreviousImage={handlePreviousImage}
+          isStarred={starredIds.has(selected.id)}
+          starPending={pendingStarIds.has(selected.id)}
+          onToggleStar={onToggleStar}
+          language={language}
         />
       )}
     </div>
   );
 };
+
+function MediaStarButton({
+  starred,
+  pending,
+  language,
+  onClick,
+}: Readonly<{
+  starred: boolean;
+  pending: boolean;
+  language: "en" | "hu";
+  onClick: () => void;
+}>) {
+  const label =
+    language === "hu"
+      ? starred
+        ? "Eltávolítás a csillagozottak közül"
+        : "Kép csillagozása"
+      : starred
+        ? "Remove star"
+        : "Star image";
+
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      aria-pressed={starred}
+      disabled={pending}
+      onClick={onClick}
+      className={`flex h-9 w-9 items-center justify-center rounded-full bg-black/65 hover:bg-black/80 disabled:cursor-wait disabled:opacity-60 ${
+        starred ? "text-yellow-400" : "text-white"
+      }`}
+    >
+      <FontAwesomeIcon icon={faStar} aria-hidden="true" />
+    </button>
+  );
+}
 
 async function getMadeByTagsForImage(imageId: number): Promise<string[]> {
   try {
@@ -657,12 +764,20 @@ const MediaModal = ({
   onDownload,
   handleNextImage,
   handlePreviousImage,
+  isStarred,
+  starPending,
+  onToggleStar,
+  language,
 }: {
   media: MediaImageType;
   onClose: () => void;
   onDownload: () => Promise<void> | void;
   handleNextImage: () => void;
   handlePreviousImage: () => void;
+  isStarred: boolean;
+  starPending: boolean;
+  onToggleStar?: (imageId: number, starred: boolean) => Promise<void>;
+  language: "en" | "hu";
 }) => {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
@@ -743,6 +858,14 @@ const MediaModal = ({
         </button>
 
         <div className="absolute right-4 top-4 z-20 flex gap-2">
+          {onToggleStar && (
+            <MediaStarButton
+              starred={isStarred}
+              pending={starPending}
+              language={language}
+              onClick={() => void onToggleStar(media.id, !isStarred)}
+            />
+          )}
           {isImage && (
             <button
               type="button"
@@ -810,6 +933,14 @@ const MediaModal = ({
             {title}
           </h2>
           <div className="flex gap-2">
+            {onToggleStar && (
+              <MediaStarButton
+                starred={isStarred}
+                pending={starPending}
+                language={language}
+                onClick={() => void onToggleStar(media.id, !isStarred)}
+              />
+            )}
             {isImage && (
               <button
                 type="button"

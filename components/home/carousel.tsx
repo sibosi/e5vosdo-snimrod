@@ -2,7 +2,6 @@
 import { useEffect, useState, useRef } from "react";
 import parse from "html-react-parser";
 import { EventType } from "@/db/event";
-import IceBlock from "@/components/events/Defrosting";
 import Link from "next/link";
 import {
   Modal,
@@ -181,10 +180,6 @@ function MobileCarousel({
             onScroll={onScroll}
             className="flex snap-x overflow-x-auto scroll-smooth scrollbar-hide"
           >
-            <div className="mr-2 flex shrink-0 content-around gap-2 rounded-3xl bg-selfprimary-20 px-2">
-              <IceBlock width="70px" hint="" />
-            </div>
-
             {data?.map((item, index: number) => (
               <CarouselItem
                 key={index.toString()}
